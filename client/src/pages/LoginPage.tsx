@@ -102,7 +102,6 @@ export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const setSession = useAuthStore((s) => s.setSession);
@@ -135,27 +134,8 @@ export function LoginPage() {
     }
   }
 
-  async function handleGoogleLogin() {
-    setServerError(null);
-    setIsGoogleLoading(true);
-    try {
-      const { accessToken, user } = await authApi.loginWithGoogle();
-      setSession(user, accessToken);
-      const redirectTo =
-        (location.state as { from?: Location })?.from?.pathname ?? "/dashboard";
-      navigate(redirectTo, { replace: true });
-    } catch (err) {
-      if (err instanceof AxiosError) {
-        setServerError(
-          err.response?.data?.message ??
-            "Google sign-in failed. Please try again."
-        );
-      } else {
-        setServerError("Something went wrong. Please try again.");
-      }
-    } finally {
-      setIsGoogleLoading(false);
-    }
+  function handleGoogleLogin() {
+    setServerError("Google sign-in is not configured yet. Please sign in with email and password.");
   }
 
   return (
@@ -428,11 +408,10 @@ export function LoginPage() {
             <button
               type="button"
               onClick={handleGoogleLogin}
-              disabled={isGoogleLoading}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
             >
               <GoogleIcon className="h-5 w-5" />
-              {isGoogleLoading ? "Connecting…" : "Continue with Google"}
+              Continue with Google
             </button>
 
             {/* Register link */}

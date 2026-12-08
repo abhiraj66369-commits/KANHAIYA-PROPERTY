@@ -130,7 +130,7 @@ function BlogErrorState({ onRetry }: { onRetry: () => void }) {
 interface Post {
   id: string | number;
   slug: string;
-  category?: string;
+  category?: string | null;
   title: string;
   author: { fullName: string };
   publishedAt: string;
