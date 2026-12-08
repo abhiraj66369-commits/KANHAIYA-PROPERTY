@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AxiosError } from "axios";
 import {
   UploadCloud,
@@ -31,22 +31,33 @@ import {
   Globe,
 } from "lucide-react";
 import { authApi } from "../services/api/authApi";
+import { useAuthStore } from "../store/authStore";
 import { INDIAN_STATES } from "@shared/constants/indianStates";
 
 const MAX_PHOTO_BYTES = 50 * 1024;
 
+const baseRegisterFields = {
+  fullName: z.string().min(2, "Full name is too short"),
+  fatherName: z.string().min(2, "Father's name is too short"),
+  email: z.string().email("Enter a valid email address"),
+  phone: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
+  village: z.string().min(2, "Enter your village/town"),
+  policeStation: z.string().min(2, "Enter your police station"),
+  postOffice: z.string().min(2, "Enter your post office"),
+  district: z.string().min(2, "Enter your district"),
+  state: z.string().min(1, "Select your state"),
+  pincode: z.string().regex(/^\d{6}$/, "Pincode must be exactly 6 digits"),
+};
+
+const googleRegisterSchema = z.object({
+  ...baseRegisterFields,
+  password: z.string().optional(),
+  confirmPassword: z.string().optional(),
+});
+
 const registerSchema = z
   .object({
-    fullName: z.string().min(2, "Full name is too short"),
-    fatherName: z.string().min(2, "Father's name is too short"),
-    email: z.string().email("Enter a valid email address"),
-    phone: z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
-    village: z.string().min(2, "Enter your village/town"),
-    policeStation: z.string().min(2, "Enter your police station"),
-    postOffice: z.string().min(2, "Enter your post office"),
-    district: z.string().min(2, "Enter your district"),
-    state: z.string().min(1, "Select your state"),
-    pincode: z.string().regex(/^\d{6}$/, "Pincode must be exactly 6 digits"),
+    ...baseRegisterFields,
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
@@ -104,13 +115,74 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const googleToken = searchParams.get("googleToken");
+  const fromLogin = searchParams.get("from") === "login";
+  const [googleProfile, setGoogleProfile] = useState<{
+    email: string;
+    fullName: string;
+    picture: string | null;
+  } | null>(null);
+  const [isLoadingGoogle, setIsLoadingGoogle] = useState(Boolean(googleToken));
   const navigate = useNavigate();
+  const setSession = useAuthStore((s) => s.setSession);
+
+  const isGoogleMode = Boolean(googleToken && googleProfile);
+  const activeSchema = useMemo(
+    () => (isGoogleMode ? googleRegisterSchema : registerSchema),
+    [isGoogleMode]
+  );
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) });
+  } = useForm<RegisterForm>({ resolver: zodResolver(activeSchema as typeof registerSchema) });
+
+  useEffect(() => {
+    const errParam = searchParams.get("error");
+    if (errParam) setServerError(errParam);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!googleToken) {
+      setGoogleProfile(null);
+      setIsLoadingGoogle(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingGoogle(true);
+    authApi
+      .getGoogleRegisterProfile(googleToken)
+      .then((profile) => {
+        if (cancelled) return;
+        setGoogleProfile(profile);
+        setValue("email", profile.email, { shouldValidate: false });
+        setValue("fullName", profile.fullName, { shouldValidate: false });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof AxiosError) {
+          setServerError(
+            err.response?.data?.message ??
+              "Google registration session expired. Please try again."
+          );
+        } else {
+          setServerError("Google registration session expired. Please try again.");
+        }
+        setGoogleProfile(null);
+        setSearchParams({}, { replace: true });
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingGoogle(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [googleToken, setValue, setSearchParams]);
 
   function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -139,6 +211,25 @@ export function RegisterPage() {
   async function onSubmit(values: RegisterForm) {
     setServerError(null);
     try {
+      if (isGoogleMode && googleToken) {
+        const { accessToken, user } = await authApi.registerWithGoogle({
+          googleToken,
+          fullName: values.fullName,
+          fatherName: values.fatherName,
+          phone: values.phone,
+          village: values.village,
+          policeStation: values.policeStation,
+          postOffice: values.postOffice,
+          district: values.district,
+          state: values.state,
+          pincode: values.pincode,
+          photo,
+        });
+        setSession(user, accessToken);
+        navigate("/dashboard", { replace: true });
+        return;
+      }
+
       const { userId, email } = await authApi.register({ ...values, photo });
       navigate("/verify-otp", { state: { userId, email, purpose: "EMAIL_VERIFY" } });
     } catch (err) {
@@ -371,6 +462,64 @@ export function RegisterPage() {
               </div>
             )}
 
+            {/* Google Auth Banner / Button */}
+            {isLoadingGoogle ? (
+              <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
+                Loading your Google account details…
+              </div>
+            ) : isGoogleMode && googleProfile ? (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+                <div className="flex items-start gap-2.5 text-sm text-green-800">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                  <div>
+                    <p className="font-semibold">
+                      Google Account Verified ({googleProfile.email})
+                    </p>
+                    <p className="text-xs text-green-700">
+                      {fromLogin
+                        ? "Your Google account isn't registered yet. Please complete the registration form below to create your account."
+                        : "Please complete your personal and address details below to finish creating your account."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGoogleProfile(null);
+                    setValue("email", "");
+                    setSearchParams({}, { replace: true });
+                  }}
+                  className="text-xs font-semibold text-green-700 underline hover:text-green-900"
+                >
+                  Use another email
+                </button>
+              </div>
+            ) : (
+              <div className="mb-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setServerError(null);
+                    window.location.href = authApi.getGoogleAuthUrl("register");
+                  }}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-gray-200 bg-white py-3 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50"
+                >
+                  <svg viewBox="0 0 48 48" className="h-5 w-5" xmlns="http://www.w3.org/2000/svg">
+                    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.6-6 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.1 8 3.1l5.7-5.7C34.6 6 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.4-.4-3.5z" />
+                    <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.9 1.1 8 3.1l5.7-5.7C34.6 6 29.6 4 24 4c-7.4 0-13.9 4-17.4 10z" />
+                    <path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.2-5.1l-6.6-5.4C29.5 35 26.9 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.6 5.1C9.9 39.9 16.4 44 24 44z" />
+                    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.5l6.6 5.4C41.5 35.9 44 30.4 44 24c0-1.2-.1-2.4-.4-3.5z" />
+                  </svg>
+                  Continue with Google (Fill Form to Register)
+                </button>
+                <div className="mt-4 flex items-center">
+                  <div className="h-px flex-1 bg-gray-200" />
+                  <span className="mx-3 text-xs text-gray-400">or register with email &amp; password</span>
+                  <div className="h-px flex-1 bg-gray-200" />
+                </div>
+              </div>
+            )}
+
             <form
               id="registerForm"
               onSubmit={handleSubmit(onSubmit)}
@@ -447,9 +596,10 @@ export function RegisterPage() {
                           <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                           <input
                             type="email"
+                            readOnly={isGoogleMode}
                             {...register("email")}
                             placeholder="Enter your email address"
-                            className={inputWithIcon}
+                            className={`${inputWithIcon} ${isGoogleMode ? "cursor-not-allowed bg-gray-50 text-gray-600" : ""}`}
                           />
                         </div>
                         {errors.email && (
@@ -722,6 +872,7 @@ export function RegisterPage() {
               {/* ─────────────────────────────────────
                   SECTION 3: SECURITY INFORMATION
               ───────────────────────────────────── */}
+              {!isGoogleMode && (
               <div className="mb-8 border-t border-gray-100 pt-8">
                 {/* Section Header */}
                 <div className="mb-6 flex items-center gap-2.5">
@@ -812,6 +963,7 @@ export function RegisterPage() {
                   </p>
                 </div>
               </div>
+              )}
 
               {/* Terms & Conditions */}
               <div className="mb-6">

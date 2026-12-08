@@ -29,3 +29,19 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
 export function verifyRefreshToken(token: string): RefreshTokenPayload {
   return jwt.verify(token, env.JWT_REFRESH_SECRET) as RefreshTokenPayload;
 }
+
+export interface OAuthTokenBase {
+  purpose: "google_state" | "google_login" | "google_register";
+}
+
+export function signOAuthToken<T extends OAuthTokenBase>(payload: T, expiresIn: SignOptions["expiresIn"]) {
+  return jwt.sign(payload, env.COOKIE_SECRET, { expiresIn });
+}
+
+export function verifyOAuthToken<T extends OAuthTokenBase>(token: string, expectedPurpose: T["purpose"]): T {
+  const decoded = jwt.verify(token, env.COOKIE_SECRET) as T;
+  if (decoded.purpose !== expectedPurpose) {
+    throw new Error("Invalid OAuth token purpose");
+  }
+  return decoded;
+}

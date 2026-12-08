@@ -1,15 +1,26 @@
 import type { Request, Response } from "express";
 import { authService } from "../services/auth.service.js";
-import { loginSchema, registerSchema, verifyOtpSchema, refreshTokenSchema, forgotPasswordSchema, resetPasswordSchema, changePasswordSchema } from "../validators/auth.validator.js";
+import {
+  loginSchema,
+  registerSchema,
+  verifyOtpSchema,
+  refreshTokenSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  changePasswordSchema,
+  googleRegisterSchema,
+  googleExchangeSchema,
+} from "../validators/auth.validator.js";
 import { resendOtpSchema } from "../validators/resendOtp.validator.js";
 import { sendSuccess } from "../utils/apiResponse.js";
 import { env } from "../config/env.js";
 
 const REFRESH_COOKIE = "kanhaiya_refresh_token";
+const isProd = env.NODE_ENV === "production";
 const cookieOptions = {
   httpOnly: true,
-  secure: env.NODE_ENV === "production",
-  sameSite: "strict" as const,
+  secure: isProd,
+  sameSite: (isProd ? "none" : "strict") as "none" | "strict",
   path: "/api/v1/auth",
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
@@ -55,7 +66,12 @@ export const authController = {
   async logout(req: Request, res: Response) {
     const token = req.cookies?.[REFRESH_COOKIE];
     if (token) await authService.logout(token);
-    res.clearCookie(REFRESH_COOKIE, { path: "/api/v1/auth" });
+    res.clearCookie(REFRESH_COOKIE, {
+      path: "/api/v1/auth",
+      httpOnly: true,
+      secure: isProd,
+      sameSite: (isProd ? "none" : "strict") as "none" | "strict",
+    });
     sendSuccess(res, null, "Logged out successfully");
   },
 
@@ -80,5 +96,48 @@ export const authController = {
     const input = changePasswordSchema.parse(req.body);
     const result = await authService.changePassword(req.user!.userId, input.currentPassword, input.newPassword);
     sendSuccess(res, result, "Password changed successfully");
+  },
+
+  async googleAuth(req: Request, res: Response) {
+    const mode = req.query.mode === "register" ? "register" : "login";
+    const url = authService.getGoogleAuthUrl(mode);
+    res.redirect(url);
+  },
+
+  async googleCallback(req: Request, res: Response) {
+    const redirectUrl = await authService.handleGoogleCallback({
+      code: typeof req.query.code === "string" ? req.query.code : undefined,
+      state: typeof req.query.state === "string" ? req.query.state : undefined,
+      error: typeof req.query.error === "string" ? req.query.error : undefined,
+    });
+    res.redirect(redirectUrl);
+  },
+
+  async googleProfile(req: Request, res: Response) {
+    const token = typeof req.query.token === "string" ? req.query.token : "";
+    const profile = authService.getGoogleRegisterProfile(token);
+    sendSuccess(res, profile, "Google profile loaded");
+  },
+
+  async googleExchange(req: Request, res: Response) {
+    const { code } = googleExchangeSchema.parse(req.body);
+    const { accessToken, refreshToken, user } = await authService.exchangeGoogleLoginCode(code, {
+      userAgent: req.headers["user-agent"],
+      ipAddress: req.ip,
+    });
+
+    res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions);
+    sendSuccess(res, { accessToken, user }, "Google login successful");
+  },
+
+  async googleRegister(req: Request, res: Response) {
+    const input = googleRegisterSchema.parse(req.body);
+    const { accessToken, refreshToken, user } = await authService.registerWithGoogle(input, req.file, {
+      userAgent: req.headers["user-agent"],
+      ipAddress: req.ip,
+    });
+
+    res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions);
+    sendSuccess(res, { accessToken, user }, "Registered with Google successfully", 201);
   },
 };

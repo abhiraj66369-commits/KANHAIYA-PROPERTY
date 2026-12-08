@@ -9,7 +9,7 @@ const app = createApp();
 const httpServer = http.createServer(app);
 
 export const io = new SocketIOServer(httpServer, {
-  cors: { origin: env.APP_URL, credentials: true },
+  cors: { origin: env.APP_URL.replace(/\/+$/, ""), credentials: true },
 });
 
 io.on("connection", (socket) => {

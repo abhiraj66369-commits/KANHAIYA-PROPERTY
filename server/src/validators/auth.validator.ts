@@ -58,6 +58,26 @@ export const changePasswordSchema = z.object({
     .regex(/[0-9]/, "Password needs at least one number"),
 });
 
+export const googleRegisterSchema = z.object({
+  googleToken: z.string().min(1, "Google verification token is required"),
+  fullName: z.string().min(2, "Full name is too short").max(100),
+  fatherName: z.string().min(2, "Father's name is too short").max(100),
+  phone: z
+    .string()
+    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"),
+  village: z.string().min(2, "Enter your village/town"),
+  policeStation: z.string().min(2, "Enter your police station"),
+  postOffice: z.string().min(2, "Enter your post office"),
+  district: z.string().min(2, "Enter your district"),
+  state: z.string().min(2, "Enter your state"),
+  pincode: z.string().regex(/^\d{6}$/, "Pincode must be exactly 6 digits"),
+});
+
+export const googleExchangeSchema = z.object({
+  code: z.string().min(1, "Google sign-in code is required"),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type GoogleRegisterInput = z.infer<typeof googleRegisterSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;

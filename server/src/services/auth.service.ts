@@ -1,13 +1,39 @@
 import bcrypt from "bcryptjs";
 import { AppError } from "../middlewares/errorHandler.js";
 import { userRepository, sessionRepository, otpRepository } from "../repositories/auth.repository.js";
-import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../utils/jwt.js";
+import {
+  signAccessToken,
+  signRefreshToken,
+  verifyRefreshToken,
+  signOAuthToken,
+  verifyOAuthToken,
+  type OAuthTokenBase,
+} from "../utils/jwt.js";
 import { generateOtpCode, otpExpiryDate } from "../utils/otp.js";
 import { sendOtpEmail } from "../utils/email.js";
 import { uploadBufferToCloudinary } from "./document.service.js";
 import { MAX_IMAGE_BYTES } from "../config/upload.js";
-import type { LoginInput, RegisterInput } from "../validators/auth.validator.js";
+import { env } from "../config/env.js";
+import type { GoogleRegisterInput, LoginInput, RegisterInput } from "../validators/auth.validator.js";
 import { prisma } from "../config/prisma.js";
+
+interface GoogleStatePayload extends OAuthTokenBase {
+  purpose: "google_state";
+  mode: "login" | "register";
+}
+
+interface GoogleLoginCodePayload extends OAuthTokenBase {
+  purpose: "google_login";
+  userId: string;
+}
+
+interface GoogleRegisterTokenPayload extends OAuthTokenBase {
+  purpose: "google_register";
+  googleId: string;
+  email: string;
+  fullName: string;
+  picture?: string;
+}
 
 function toPermissionCodes(role: { permissions: { code: string }[] }) {
   return role.permissions.map((p) => p.code);
@@ -27,6 +53,53 @@ async function issueTokens(userId: string, roleName: string, permissions: string
   });
 
   return { accessToken, refreshToken };
+}
+
+async function createLoginSession(
+  user: {
+    id: string;
+    fullName: string;
+    email: string;
+    role: { name: string; permissions: { code: string }[] };
+  },
+  auditPrefix: string,
+  meta: { userAgent?: string; ipAddress?: string }
+) {
+  const permissions = toPermissionCodes(user.role);
+  const tokens = await issueTokens(user.id, user.role.name, permissions, meta);
+
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      action: `${auditPrefix}: ${user.email}`,
+      entityType: "User",
+      entityId: user.id,
+      ipAddress: meta.ipAddress,
+      requestId: crypto.randomUUID(),
+    },
+  });
+
+  return {
+    ...tokens,
+    user: {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role.name,
+      permissions,
+    },
+  };
+}
+
+function ensureGoogleOAuthConfig() {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CALLBACK_URL) {
+    throw new AppError("Google sign-in is not configured on the server.", 503);
+  }
+  return {
+    clientId: env.GOOGLE_CLIENT_ID,
+    clientSecret: env.GOOGLE_CLIENT_SECRET,
+    callbackUrl: env.GOOGLE_CALLBACK_URL,
+  };
 }
 
 export const authService = {
@@ -128,30 +201,220 @@ export const authService = {
       throw new AppError("This account has been deactivated. Contact support.", 403);
     }
 
-    const permissions = toPermissionCodes(user.role);
-    const tokens = await issueTokens(user.id, user.role.name, permissions, meta);
+    return createLoginSession(user, "User login", meta);
+  },
 
-    await prisma.auditLog.create({
-      data: {
-        userId: user.id,
-        action: `User login: ${user.email}`,
-        entityType: "User",
-        entityId: user.id,
-        ipAddress: meta.ipAddress,
-        requestId: crypto.randomUUID(),
-      },
+  getGoogleAuthUrl(mode: "login" | "register") {
+    const { clientId, callbackUrl } = ensureGoogleOAuthConfig();
+    const state = signOAuthToken<GoogleStatePayload>({ purpose: "google_state", mode }, "10m");
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: callbackUrl,
+      response_type: "code",
+      scope: "openid email profile",
+      prompt: "select_account",
+      state,
     });
 
-    return {
-      ...tokens,
-      user: {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role.name,
-        permissions,
-      },
-    };
+    return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  },
+
+  async handleGoogleCallback(params: { code?: string; state?: string; error?: string }) {
+    const appUrl = env.APP_URL.replace(/\/+$/, "");
+
+    let mode: "login" | "register" = "login";
+    try {
+      if (!params.state) throw new Error("Missing OAuth state");
+      const decodedState = verifyOAuthToken<GoogleStatePayload>(params.state, "google_state");
+      mode = decodedState.mode;
+    } catch {
+      return `${appUrl}/login?error=${encodeURIComponent("Invalid or expired Google sign-in session. Please try again.")}`;
+    }
+
+    const fallbackPath = mode === "register" ? "register" : "login";
+    if (params.error) {
+      return `${appUrl}/${fallbackPath}?error=${encodeURIComponent("Google sign-in was cancelled.")}`;
+    }
+    if (!params.code) {
+      return `${appUrl}/${fallbackPath}?error=${encodeURIComponent("Google did not return an authorization code.")}`;
+    }
+
+    try {
+      const { clientId, clientSecret, callbackUrl } = ensureGoogleOAuthConfig();
+
+      const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code: params.code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: callbackUrl,
+          grant_type: "authorization_code",
+        }),
+      });
+
+      if (!tokenResponse.ok) {
+        return `${appUrl}/${fallbackPath}?error=${encodeURIComponent("Failed to verify Google authorization. Please try again.")}`;
+      }
+
+      const tokenJson = (await tokenResponse.json()) as { access_token?: string };
+      if (!tokenJson.access_token) {
+        return `${appUrl}/${fallbackPath}?error=${encodeURIComponent("Google access token missing. Please try again.")}`;
+      }
+
+      const userInfoResponse = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+      });
+      if (!userInfoResponse.ok) {
+        return `${appUrl}/${fallbackPath}?error=${encodeURIComponent("Could not fetch your Google profile. Please try again.")}`;
+      }
+
+      const profile = (await userInfoResponse.json()) as {
+        sub?: string;
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+        picture?: string;
+      };
+
+      if (!profile.sub || !profile.email || !profile.email_verified) {
+        return `${appUrl}/${fallbackPath}?error=${encodeURIComponent("Your Google account must have a verified email address.")}`;
+      }
+
+      const email = profile.email.toLowerCase();
+      const existing =
+        (await userRepository.findByGoogleId(profile.sub)) ??
+        (await userRepository.findByEmail(email));
+
+      if (existing && existing.isEmailVerified) {
+        if (!existing.isActive) {
+          return `${appUrl}/login?error=${encodeURIComponent("This account has been deactivated. Contact support.")}`;
+        }
+        if (!existing.googleId) {
+          await userRepository.linkGoogleId(existing.id, profile.sub);
+        }
+
+        const loginCode = signOAuthToken<GoogleLoginCodePayload>(
+          { purpose: "google_login", userId: existing.id },
+          "2m"
+        );
+        return `${appUrl}/oauth/callback?code=${encodeURIComponent(loginCode)}`;
+      }
+
+      const googleToken = signOAuthToken<GoogleRegisterTokenPayload>(
+        {
+          purpose: "google_register",
+          googleId: profile.sub,
+          email,
+          fullName: profile.name?.trim() || email.split("@")[0],
+          picture: profile.picture,
+        },
+        "30m"
+      );
+
+      const fromParam = mode === "login" ? "&from=login" : "";
+      return `${appUrl}/register?googleToken=${encodeURIComponent(googleToken)}${fromParam}`;
+    } catch {
+      return `${appUrl}/${fallbackPath}?error=${encodeURIComponent("Google authentication failed. Please try again.")}`;
+    }
+  },
+
+  getGoogleRegisterProfile(token: string) {
+    try {
+      const payload = verifyOAuthToken<GoogleRegisterTokenPayload>(token, "google_register");
+      return {
+        email: payload.email,
+        fullName: payload.fullName,
+        picture: payload.picture ?? null,
+      };
+    } catch {
+      throw new AppError("Google registration session expired. Please continue with Google again.", 400);
+    }
+  },
+
+  async exchangeGoogleLoginCode(code: string, meta: { userAgent?: string; ipAddress?: string }) {
+    let payload: GoogleLoginCodePayload;
+    try {
+      payload = verifyOAuthToken<GoogleLoginCodePayload>(code, "google_login");
+    } catch {
+      throw new AppError("Google sign-in session expired. Please try again.", 401);
+    }
+
+    const user = await userRepository.findById(payload.userId);
+    if (!user || !user.isEmailVerified) {
+      throw new AppError("Account not found. Please register first.", 404);
+    }
+    if (!user.isActive) {
+      throw new AppError("This account has been deactivated. Contact support.", 403);
+    }
+
+    return createLoginSession(user, "User Google login", meta);
+  },
+
+  async registerWithGoogle(
+    input: GoogleRegisterInput,
+    photo: Express.Multer.File | undefined,
+    meta: { userAgent?: string; ipAddress?: string }
+  ) {
+    let googleData: GoogleRegisterTokenPayload;
+    try {
+      googleData = verifyOAuthToken<GoogleRegisterTokenPayload>(input.googleToken, "google_register");
+    } catch {
+      throw new AppError("Google registration session expired. Please continue with Google again.", 400);
+    }
+
+    const existingByGoogle = await userRepository.findByGoogleId(googleData.googleId);
+    if (existingByGoogle && existingByGoogle.isEmailVerified) {
+      throw new AppError("An account with this Google profile already exists. Please log in.", 409);
+    }
+
+    const existingByEmail = await userRepository.findByEmail(googleData.email);
+    if (existingByEmail) {
+      if (existingByEmail.isEmailVerified) {
+        throw new AppError("An account with this email already exists. Please log in.", 409);
+      }
+      await userRepository.deleteIfUnverified(googleData.email);
+    }
+
+    const existingByPhone = await userRepository.findByPhone(input.phone);
+    if (existingByPhone) {
+      if (existingByPhone.isEmailVerified) {
+        throw new AppError("An account with this mobile number already exists.", 409);
+      }
+      await userRepository.deleteIfUnverified(existingByPhone.email);
+    }
+
+    if (photo && photo.size > MAX_IMAGE_BYTES) {
+      throw new AppError(`Profile photo must be under ${MAX_IMAGE_BYTES / 1024}KB.`, 422);
+    }
+
+    const roleId = await userRepository.getDefaultUserRoleId();
+    const user = await userRepository.create({
+      fullName: input.fullName,
+      fatherName: input.fatherName,
+      email: googleData.email,
+      phone: input.phone,
+      passwordHash: null,
+      googleId: googleData.googleId,
+      isEmailVerified: true,
+      profilePhotoUrl: googleData.picture,
+      village: input.village,
+      policeStation: input.policeStation,
+      postOffice: input.postOffice,
+      district: input.district,
+      state: input.state,
+      pincode: input.pincode,
+      roleId,
+    });
+
+    if (photo) {
+      const { secureUrl } = await uploadBufferToCloudinary(photo.buffer, "avatars", photo.originalname, "image");
+      await userRepository.updateProfile(user.id, { profilePhotoUrl: secureUrl });
+    }
+
+    return createLoginSession(user, "User Google registration", meta);
   },
 
   async refresh(refreshToken: string) {

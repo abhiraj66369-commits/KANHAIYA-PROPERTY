@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AxiosError } from "axios";
 import {
   User,
@@ -102,9 +102,16 @@ export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const setSession = useAuthStore((s) => s.setSession);
+
+  useEffect(() => {
+    const oauthError = searchParams.get("error");
+    if (oauthError) setServerError(oauthError);
+  }, [searchParams]);
 
   const {
     register,
@@ -135,7 +142,9 @@ export function LoginPage() {
   }
 
   function handleGoogleLogin() {
-    setServerError("Google sign-in is not configured yet. Please sign in with email and password.");
+    setServerError(null);
+    setIsGoogleRedirecting(true);
+    window.location.href = authApi.getGoogleAuthUrl("login");
   }
 
   return (
@@ -408,10 +417,11 @@ export function LoginPage() {
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              disabled={isGoogleRedirecting}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
             >
               <GoogleIcon className="h-5 w-5" />
-              Continue with Google
+              {isGoogleRedirecting ? "Redirecting to Google…" : "Continue with Google"}
             </button>
 
             {/* Register link */}

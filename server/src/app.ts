@@ -10,6 +10,8 @@ import { apiRouter } from "./routes/index.js";
 
 export function createApp() {
   const app = express();
+  app.set("trust proxy", 1);
+  const allowedAppUrl = env.APP_URL.replace(/\/+$/, "");
 
   app.use(helmet());
   app.use(
@@ -29,7 +31,7 @@ export function createApp() {
         }
 
         // Production (and any non-localhost origin in dev): strict allow-list.
-        if (origin === env.APP_URL) return callback(null, true);
+        if (origin.replace(/\/+$/, "") === allowedAppUrl) return callback(null, true);
 
         callback(new Error(`CORS: origin "${origin}" is not allowed`));
       },

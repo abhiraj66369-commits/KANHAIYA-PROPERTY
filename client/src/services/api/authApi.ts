@@ -29,6 +29,20 @@ export interface RegisterInput {
   photo?: File | null;
 }
 
+export interface GoogleRegisterInput {
+  googleToken: string;
+  fullName: string;
+  fatherName: string;
+  phone: string;
+  village: string;
+  policeStation: string;
+  postOffice: string;
+  district: string;
+  state: string;
+  pincode: string;
+  photo?: File | null;
+}
+
 export const authApi = {
   async login(email: string, password: string) {
     const { data } = await apiClient.post<ApiResponse<LoginResponse>>("/auth/login", { email, password });
@@ -92,5 +106,42 @@ export const authApi = {
 
   async logout() {
     await apiClient.post("/auth/logout");
+  },
+
+  getGoogleAuthUrl(mode: "login" | "register") {
+    const base = (apiClient.defaults.baseURL ?? "http://localhost:4000/api/v1").replace(/\/+$/, "");
+    return `${base}/auth/google?mode=${mode}`;
+  },
+
+  async getGoogleRegisterProfile(token: string) {
+    const { data } = await apiClient.get<
+      ApiResponse<{ email: string; fullName: string; picture: string | null }>
+    >("/auth/google/profile", { params: { token } });
+    return data.data!;
+  },
+
+  async exchangeGoogleCode(code: string) {
+    const { data } = await apiClient.post<ApiResponse<LoginResponse>>("/auth/google/exchange", { code });
+    return data.data!;
+  },
+
+  async registerWithGoogle(input: GoogleRegisterInput) {
+    const formData = new FormData();
+    formData.append("googleToken", input.googleToken);
+    formData.append("fullName", input.fullName);
+    formData.append("fatherName", input.fatherName);
+    formData.append("phone", input.phone);
+    formData.append("village", input.village);
+    formData.append("policeStation", input.policeStation);
+    formData.append("postOffice", input.postOffice);
+    formData.append("district", input.district);
+    formData.append("state", input.state);
+    formData.append("pincode", input.pincode);
+    if (input.photo) formData.append("photo", input.photo);
+
+    const { data } = await apiClient.post<ApiResponse<LoginResponse>>("/auth/google/register", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return data.data!;
   },
 };

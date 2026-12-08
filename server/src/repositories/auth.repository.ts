@@ -8,6 +8,19 @@ export const userRepository = {
     });
   },
 
+  findByGoogleId(googleId: string) {
+    return prisma.user.findUnique({
+      where: { googleId },
+      include: { role: { include: { permissions: true } } },
+    });
+  },
+
+  findByPhone(phone: string) {
+    return prisma.user.findUnique({
+      where: { phone },
+    });
+  },
+
   findById(id: string) {
     return prisma.user.findUnique({
       where: { id },
@@ -20,7 +33,10 @@ export const userRepository = {
     fatherName: string;
     email: string;
     phone: string;
-    passwordHash: string;
+    passwordHash: string | null;
+    googleId?: string;
+    isEmailVerified?: boolean;
+    profilePhotoUrl?: string;
     village: string;
     policeStation: string;
     postOffice: string;
@@ -29,7 +45,14 @@ export const userRepository = {
     pincode: string;
     roleId: string;
   }) {
-    return prisma.user.create({ data });
+    return prisma.user.create({
+      data,
+      include: { role: { include: { permissions: true } } },
+    });
+  },
+
+  linkGoogleId(userId: string, googleId: string) {
+    return prisma.user.update({ where: { id: userId }, data: { googleId } });
   },
 
   markEmailVerified(userId: string) {

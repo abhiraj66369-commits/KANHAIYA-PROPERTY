@@ -7,6 +7,7 @@ import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
 import { RegisterPage } from "../pages/RegisterPage";
 import { VerifyOtpPage } from "../pages/VerifyOtpPage";
+import { GoogleCallbackPage } from "../pages/GoogleCallbackPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PhasePlaceholder } from "../pages/PhasePlaceholder";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -41,6 +42,7 @@ const router = createBrowserRouter([
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
       { path: "/verify-otp", element: <VerifyOtpPage /> },
+      { path: "/oauth/callback", element: <GoogleCallbackPage /> },
       { path: "/forgot-password", element: <ForgotPasswordPage /> },
       { path: "/dashboard", element: <ProtectedRoute><DashboardPage /></ProtectedRoute> },
       { path: "/property-registration", element: <ProtectedRoute><PropertyRegistrationPage /></ProtectedRoute> },

@@ -18,6 +18,11 @@ authRouter.post("/forgot-password", authLimiter, asyncHandler(authController.for
 authRouter.post("/reset-password", authLimiter, asyncHandler(authController.resetPassword));
 authRouter.post("/change-password", requireAuth, asyncHandler(authController.changePassword));
 authRouter.post("/login", authLimiter, asyncHandler(authController.login));
+authRouter.get("/google", asyncHandler(authController.googleAuth));
+authRouter.get("/google/callback", asyncHandler(authController.googleCallback));
+authRouter.get("/google/profile", asyncHandler(authController.googleProfile));
+authRouter.post("/google/exchange", authLimiter, asyncHandler(authController.googleExchange));
+authRouter.post("/google/register", authLimiter, uploadImage.single("photo"), asyncHandler(authController.googleRegister));
 authRouter.post("/refresh", asyncHandler(authController.refresh));
 authRouter.post("/logout", asyncHandler(authController.logout));
 authRouter.get("/me", requireAuth, asyncHandler(authController.me));
