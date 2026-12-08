@@ -1,0 +1,550 @@
+// ==========================================================
+// KANHAIYA — Prisma Schema
+// PostgreSQL | UUID PKs | Soft delete | Normalized relations
+// ==========================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------
+// ENUMS
+// ---------------------------------------------------------
+
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN
+  REGISTRATION_OFFICER
+  VERIFICATION_OFFICER
+  REVENUE_OFFICER
+  SUPPORT
+  USER
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  DOCUMENT_VERIFICATION
+  FEE_VERIFICATION
+  PAYMENT_COMPLETED
+  OFFICER_ASSIGNED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  CERTIFICATE_GENERATED
+  COMPLETED
+}
+
+enum DocumentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PropertyType {
+  RESIDENTIAL
+  COMMERCIAL
+  AGRICULTURAL
+  FLAT_APARTMENT
+  INDUSTRIAL
+}
+
+enum NotificationChannel {
+  EMAIL
+  IN_APP
+  PUSH
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  READ
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ExternalServiceOpenMode {
+  INTERNAL_ROUTE
+  NEW_TAB
+  EMBEDDED
+}
+
+// ---------------------------------------------------------
+// AUTH / RBAC
+// ---------------------------------------------------------
+
+model Role {
+  id          String       @id @default(uuid())
+  name        RoleName     @unique
+  description String?
+  permissions Permission[] @relation("RolePermissions")
+  users       User[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid())
+  code        String  @unique // e.g. "property:approve", "user:manage"
+  description String?
+  roles       Role[]  @relation("RolePermissions")
+
+  createdAt DateTime @default(now())
+
+  @@map("permissions")
+}
+
+model User {
+  id                String    @id @default(uuid())
+  fullName          String
+  fatherName        String?
+  email             String    @unique
+  phone             String?   @unique
+  passwordHash      String?
+  profilePhotoUrl   String?
+  signatureUrl      String?
+  isEmailVerified   Boolean   @default(false)
+  isPhoneVerified   Boolean   @default(false)
+  isActive          Boolean   @default(true)
+  googleId          String?   @unique
+  aadhaarNumber     String?   @unique
+  panNumber         String?   @unique
+  address           String?
+  village           String?
+  policeStation     String?
+  postOffice        String?
+  district          String?
+  state             String?
+  pincode           String?
+
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  sessions        Session[]
+  otps            Otp[]
+  properties      Property[]        @relation("PropertyOwner")
+  applications    Application[]     @relation("ApplicantApplications")
+  assignedApps    Application[]     @relation("OfficerAssignedApplications")
+  documents       Document[]
+  payments        Payment[]
+  appointments    Appointment[]
+  certificates    Certificate[]
+  notifications   Notification[]
+  aiChats         AiChat[]
+  supportTickets  SupportTicket[]
+  auditLogs       AuditLog[]
+  blogPosts       BlogPost[]
+  savedSearches   SavedSearch[]
+  activityLogs    ActivityLog[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([email])
+  @@index([roleId])
+  @@map("users")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  refreshToken String   @unique
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  code      String
+  purpose   String   // EMAIL_VERIFY | LOGIN | PASSWORD_RESET
+  expiresAt DateTime
+  consumedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("otps")
+}
+
+// ---------------------------------------------------------
+// PROPERTY / APPLICATION
+// ---------------------------------------------------------
+
+model Property {
+  id              String       @id @default(uuid())
+  propertyCode    String       @unique // e.g. KPR-2024-001
+  ownerId         String
+  owner           User         @relation("PropertyOwner", fields: [ownerId], references: [id])
+
+  propertyType    PropertyType
+  district        String
+  tehsil          String?
+  village         String?
+  khataNumber     String?
+  khasraNumber    String?
+  areaSqFt        Decimal      @db.Decimal(12, 2)
+  propertyValue   Decimal      @db.Decimal(14, 2)
+  fullAddress     String
+  latitude        Decimal?     @db.Decimal(9, 6)
+  longitude       Decimal?     @db.Decimal(9, 6)
+
+  sellerFullName  String?
+  sellerPhone     String?
+
+  applications    Application[]
+  documents       Document[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([district])
+  @@index([ownerId])
+  @@index([district, propertyType])
+  @@map("properties")
+}
+
+model Application {
+  id              String            @id @default(uuid())
+  applicationCode String            @unique
+  propertyId      String
+  property        Property          @relation(fields: [propertyId], references: [id])
+  applicantId     String
+  applicant       User              @relation("ApplicantApplications", fields: [applicantId], references: [id])
+  officerId       String?
+  officer         User?             @relation("OfficerAssignedApplications", fields: [officerId], references: [id])
+
+  status          ApplicationStatus @default(DRAFT)
+  remarks         String?
+
+  timeline        ApplicationTimeline[]
+  payments        Payment[]
+  appointments    Appointment[]
+  certificate     Certificate?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([applicantId])
+  @@index([status])
+  @@map("applications")
+}
+
+model ApplicationTimeline {
+  id            String            @id @default(uuid())
+  applicationId String
+  application   Application       @relation(fields: [applicationId], references: [id])
+  status        ApplicationStatus
+  remarks       String?
+  officerName   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([applicationId])
+  @@map("application_timelines")
+}
+
+// ---------------------------------------------------------
+// DOCUMENTS
+// ---------------------------------------------------------
+
+model Document {
+  id           String         @id @default(uuid())
+  propertyId   String?
+  property     Property?      @relation(fields: [propertyId], references: [id])
+  uploadedById String
+  uploadedBy   User           @relation(fields: [uploadedById], references: [id])
+
+  documentType String         // Sale Deed, Aadhaar, PAN, Title, Passport Photo, Address Proof, Encumbrance Certificate, Property Tax Receipt
+  fileName     String
+  fileUrl      String
+  fileSizeKb   Int
+  status       DocumentStatus @default(PENDING)
+  rejectionReason String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([status])
+  @@index([uploadedById])
+  @@map("documents")
+}
+
+// ---------------------------------------------------------
+// PAYMENTS / CERTIFICATES / APPOINTMENTS
+// ---------------------------------------------------------
+
+model Payment {
+  id            String        @id @default(uuid())
+  applicationId String
+  application   Application   @relation(fields: [applicationId], references: [id])
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+
+  stampDuty         Decimal   @db.Decimal(14, 2)
+  registrationFee    Decimal  @db.Decimal(14, 2)
+  totalAmount        Decimal  @db.Decimal(14, 2)
+  status             PaymentStatus @default(PENDING)
+  providerReferenceId String?
+  invoiceNumber      String?  @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([applicationId])
+  @@map("payments")
+}
+
+model Appointment {
+  id            String            @id @default(uuid())
+  applicationId String
+  application   Application       @relation(fields: [applicationId], references: [id])
+  userId        String
+  user          User              @relation(fields: [userId], references: [id])
+
+  officeName    String
+  appointmentDate DateTime
+  timeSlot      String
+  tokenNumber   String            @unique
+  status        AppointmentStatus @default(BOOKED)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([applicationId])
+  @@map("appointments")
+}
+
+model Certificate {
+  id            String      @id @default(uuid())
+  applicationId String      @unique
+  application   Application @relation(fields: [applicationId], references: [id])
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+
+  certificateNumber String  @unique
+  qrCodeUrl         String
+  pdfUrl            String
+
+  createdAt DateTime @default(now())
+
+  @@map("certificates")
+}
+
+// ---------------------------------------------------------
+// NOTIFICATIONS / SUPPORT / BLOG
+// ---------------------------------------------------------
+
+model Notification {
+  id      String              @id @default(uuid())
+  userId  String
+  user    User                @relation(fields: [userId], references: [id])
+  title   String
+  message String
+  channel NotificationChannel @default(IN_APP)
+  status  NotificationStatus  @default(PENDING)
+  readAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, status])
+  @@map("notifications")
+}
+
+model SupportTicket {
+  id        String              @id @default(uuid())
+  userId    String
+  user      User                @relation(fields: [userId], references: [id])
+  subject   String
+  message   String
+  status    SupportTicketStatus @default(OPEN)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("support_tickets")
+}
+
+model BlogPost {
+  id        String   @id @default(uuid())
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  title     String
+  slug      String   @unique
+  content   String
+  category  String?
+  tags      String[]
+  coverImageUrl String?
+  views     Int      @default(0)
+  likes     Int      @default(0)
+  publishedAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([slug])
+  @@map("blog_posts")
+}
+
+// ---------------------------------------------------------
+// AI ASSISTANT
+// ---------------------------------------------------------
+
+model AiChat {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  sessionId String
+  role      String   // user | assistant
+  message   String
+  language  String   @default("en") // en | hi
+  topic     String?  // classification: stamp_duty, registration, land_record, scheme_info...
+
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+  @@map("ai_chats")
+}
+
+// ---------------------------------------------------------
+// LAND RECORDS (adapter-backed; mock now, official API later)
+// ---------------------------------------------------------
+
+model LandRecordSearchLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  searchType String   // ROR | KHATA_KHASRA | OWNERSHIP | MAP | VERIFICATION
+  query      Json
+  resultMode String   @default("mock") // mock | live
+
+  createdAt DateTime @default(now())
+
+  @@map("land_record_search_logs")
+}
+
+// ---------------------------------------------------------
+// EXTERNAL SERVICES (admin-managed E-Services module)
+// ---------------------------------------------------------
+
+model ExternalService {
+  id          String                  @id @default(uuid())
+  name        String
+  description String?
+  iconUrl     String?
+  url         String
+  category    String?
+  displayOrder Int                    @default(0)
+  isActive    Boolean                 @default(true)
+  openMode    ExternalServiceOpenMode @default(NEW_TAB)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("external_services")
+}
+
+// ---------------------------------------------------------
+// AUDIT / ACTIVITY LOGS
+// ---------------------------------------------------------
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  action      String   // e.g. "Application status updated to Approved"
+  entityType  String?  // Property | Application | Document | User ...
+  entityId    String?
+  ipAddress   String?
+  requestId   String
+  metadata    Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  module    String   // LAND_RECORDS | AI_CHAT | PROPERTY | DOCUMENT
+  action    String
+  ipAddress String?
+  requestId String
+
+  createdAt DateTime @default(now())
+
+  @@index([module])
+  @@map("activity_logs")
+}
+
+model SavedSearch {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  query     Json
+  label     String?
+
+  createdAt DateTime @default(now())
+
+  @@map("saved_searches")
+}
+
+// ---------------------------------------------------------
+// SYSTEM SETTINGS
+// ---------------------------------------------------------
+
+model SystemSetting {
+  id    String @id @default(uuid())
+  key   String @unique
+  value Json
+
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}

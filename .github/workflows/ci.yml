@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: kanhaiya_user
+          POSTGRES_PASSWORD: kanhaiya_pass
+          POSTGRES_DB: kanhaiya_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U kanhaiya_user -d kanhaiya_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://kanhaiya_user:kanhaiya_pass@localhost:5432/kanhaiya_test?schema=public
+      APP_URL: http://localhost:5173
+      JWT_ACCESS_SECRET: ci-access-secret-not-for-production
+      JWT_REFRESH_SECRET: ci-refresh-secret-not-for-production
+      COOKIE_SECRET: ci-cookie-secret-not-for-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - run: npx prisma generate --schema=../database/prisma/schema.prisma
+        working-directory: server
+      - name: Push schema to test DB (no migrations committed yet — see README)
+        run: npx prisma db push --schema=../database/prisma/schema.prisma --skip-generate
+        working-directory: server
+      - name: Typecheck
+        run: npx tsc --noEmit -p tsconfig.json
+        working-directory: server
+      - name: Test
+        run: npx vitest run
+        working-directory: server
+      - name: Build
+        run: npm run build
+        working-directory: server
+
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm install
+      - name: Typecheck
+        run: npx tsc --noEmit -p tsconfig.json
+        working-directory: client
+      - name: Build
+        run: npm run build
+        working-directory: client

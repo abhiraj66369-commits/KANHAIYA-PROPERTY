@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+  body {
+    @apply bg-surface-50 text-ink-700 font-sans;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-600 ring-offset-2 ring-offset-surface-0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-border-200 bg-surface-0 shadow-card;
+  }
+  .badge-pending {
+    @apply bg-warning-50 text-warning-600 rounded-full px-3 py-1 text-xs font-medium;
+  }
+  .badge-approved {
+    @apply bg-success-50 text-success-600 rounded-full px-3 py-1 text-xs font-medium;
+  }
+  .badge-rejected {
+    @apply bg-danger-50 text-danger-600 rounded-full px-3 py-1 text-xs font-medium;
+  }
+  .badge-review {
+    @apply bg-info-50 text-info-600 rounded-full px-3 py-1 text-xs font-medium;
+  }
+}
