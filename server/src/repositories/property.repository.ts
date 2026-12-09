@@ -54,7 +54,12 @@ export const applicationRepository = {
     return prisma.application.findUnique({
       where: { id },
       include: {
-        property: { include: { documents: true } },
+        property: {
+          include: {
+            documents: { where: { deletedAt: null }, orderBy: { createdAt: "desc" } },
+          },
+        },
+        applicant: { select: { id: true, fullName: true, email: true, phone: true } },
         timeline: { orderBy: { createdAt: "asc" } },
       },
     });
@@ -76,11 +81,25 @@ export const applicationRepository = {
       where: {
         deletedAt: null,
         status: filter.status ? (filter.status as any) : undefined,
-        property: filter.search
-          ? { propertyCode: { contains: filter.search, mode: "insensitive" } }
+        OR: filter.search
+          ? [
+              { applicationCode: { contains: filter.search, mode: "insensitive" } },
+              { property: { propertyCode: { contains: filter.search, mode: "insensitive" } } },
+              { applicant: { fullName: { contains: filter.search, mode: "insensitive" } } },
+            ]
           : undefined,
       },
-      include: { property: true, applicant: true },
+      include: {
+        property: {
+          include: {
+            documents: { where: { deletedAt: null }, orderBy: { createdAt: "desc" } },
+          },
+        },
+        applicant: {
+          select: { id: true, fullName: true, email: true, phone: true, village: true, district: true },
+        },
+        timeline: { orderBy: { createdAt: "desc" } },
+      },
       orderBy: { createdAt: "desc" },
     });
   },

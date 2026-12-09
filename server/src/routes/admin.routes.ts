@@ -52,7 +52,8 @@ adminRouter.post(
   "/properties/:id/approve",
   requirePermission("property:approve"),
   asyncHandler(async (req, res) => {
-    sendSuccess(res, await adminService.approveApplication(req.params.id, req.user!.userId), "Application approved");
+    const { remarks } = z.object({ remarks: z.string().optional() }).parse(req.body ?? {});
+    sendSuccess(res, await adminService.approveApplication(req.params.id, req.user!.userId, remarks), "Application approved");
   })
 );
 
@@ -62,6 +63,24 @@ adminRouter.post(
   asyncHandler(async (req, res) => {
     const { reason } = z.object({ reason: z.string().min(3) }).parse(req.body);
     sendSuccess(res, await adminService.rejectApplication(req.params.id, req.user!.userId, reason), "Application rejected");
+  })
+);
+
+adminRouter.post(
+  "/properties/:id/status",
+  requirePermission("property:approve"),
+  asyncHandler(async (req, res) => {
+    const { status, remarks } = z
+      .object({
+        status: z.enum(["DOCUMENT_VERIFICATION", "UNDER_REVIEW", "APPROVED", "REJECTED", "COMPLETED"]),
+        remarks: z.string().optional(),
+      })
+      .parse(req.body);
+    sendSuccess(
+      res,
+      await adminService.updateApplicationStatus(req.params.id, status, remarks, req.user!.userId),
+      "Application status updated"
+    );
   })
 );
 

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { Mail, MapPin, Phone, ShieldCheck, UserCheck } from "lucide-react";
+import { BRANDING } from "../../constants/branding";
 
 const QUICK_LINKS = [
   { to: "/property-registration", label: "Property Registration" },
@@ -14,9 +15,9 @@ const E_SERVICES = [
   { to: "/e-services/stamp-duty", label: "Check Stamp Duty" },
   { to: "/e-services/document-verification", label: "Verify Document" },
   { to: "/e-services/appointments", label: "Appointment Booking" },
-  { to: "/mutation-request", label: "Mutation Request" },
+  { to: "/e-services/mutation", label: "Mutation (Dakhil-Kharij)" },
   { to: "/e-services/certificates", label: "Encumbrance Certificate" },
-  { to: "/property-tax", label: "Property Tax Payment" },
+  { to: "/e-services/property-tax", label: "Bhu-Lagan Tax Payment" },
 ];
 
 export function Footer() {
@@ -35,17 +36,28 @@ export function Footer() {
 
       <div className="container grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 text-sm font-bold text-white">K</span>
+          <div className="mb-3 flex items-center gap-3">
+            <img
+              src={BRANDING.logoUrl}
+              alt="KANHAIYA Property Registration Logo"
+              className="h-12 w-12 rounded-xl border border-white/15 bg-white object-contain p-0.5 shadow-sm"
+            />
             <div className="leading-tight">
-              <p className="font-bold text-white">KANHAIYA</p>
+              <p className="font-bold text-white">{BRANDING.portalName}</p>
               <p className="text-[10px] tracking-wide text-slate-400">PROPERTY REGISTRATION</p>
+              <p className="text-[10px] text-amber-300/90">{BRANDING.taglineHindi}</p>
             </div>
           </div>
           <p className="text-sm text-slate-400">
-            Your one-stop digital platform for seamless property registration, land records, and
-            government services.
+            Your one-stop digital platform for seamless property registration, Bihar land records,
+            and citizen-friendly property services.
           </p>
+          <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300">
+            <UserCheck className="h-3.5 w-3.5 text-primary-400" aria-hidden="true" />
+            <span>
+              {BRANDING.founderRole}: <strong className="text-white">{BRANDING.founderName}</strong>
+            </span>
+          </div>
         </div>
 
         <div>
@@ -74,16 +86,28 @@ export function Footer() {
           <h3 className="mb-3 text-sm font-semibold text-white">Contact Us</h3>
           <ul className="space-y-3 text-sm">
             <li className="flex items-start gap-2">
-              <Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>1800-XXX-XXXX<br /><span className="text-slate-400">Toll Free (9 AM – 6 PM)</span></span>
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary-400" aria-hidden="true" />
+              <a href={`tel:+91${BRANDING.phone}`} className="hover:text-white">
+                {BRANDING.phoneDisplay}
+                <br />
+                <span className="text-slate-400">{BRANDING.supportHours}</span>
+              </a>
             </li>
             <li className="flex items-start gap-2">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>help@kanhaiya.gov.in<br /><span className="text-slate-400">24/7 Support</span></span>
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary-400" aria-hidden="true" />
+              <a href={`mailto:${BRANDING.email}`} className="break-all hover:text-white">
+                {BRANDING.email}
+                <br />
+                <span className="text-slate-400">24/7 Email Support</span>
+              </a>
             </li>
             <li className="flex items-start gap-2">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Registration Bhavan<br /><span className="text-slate-400">Patna, Bihar</span></span>
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-400" aria-hidden="true" />
+              <span>
+                {BRANDING.headOffice}
+                <br />
+                <span className="text-slate-400">{BRANDING.upcomingOffice}</span>
+              </span>
             </li>
           </ul>
           <div className="mt-4 flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs">

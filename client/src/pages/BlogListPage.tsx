@@ -131,6 +131,7 @@ interface Post {
   id: string | number;
   slug: string;
   category?: string | null;
+  coverImageUrl?: string | null;
   title: string;
   author: { fullName: string };
   publishedAt: string;
@@ -148,11 +149,19 @@ function ArticleCard({ post }: { post: Post }) {
       aria-label={`Read article: ${post.title}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
-      {/* Image / Gradient fallback */}
+      {/* Thumbnail Image or Gradient fallback */}
       <div className={`relative h-44 w-full bg-gradient-to-br ${gradient} overflow-hidden`}>
-        <div className="absolute inset-0 flex items-center justify-center opacity-20">
-          <BookOpen className="h-20 w-20 text-white" aria-hidden="true" />
-        </div>
+        {post.coverImageUrl ? (
+          <img
+            src={post.coverImageUrl}
+            alt={post.title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center opacity-20">
+            <BookOpen className="h-20 w-20 text-white" aria-hidden="true" />
+          </div>
+        )}
         {/* Category badge overlay */}
         {post.category && (
           <span
@@ -211,11 +220,19 @@ function PopularArticleItem({ post, rank }: { post: Post; rank: number }) {
         {rank}
       </span>
 
-      {/* Thumbnail fallback */}
-      <div
-        className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br ${gradient}`}
-        aria-hidden="true"
-      />
+      {/* Thumbnail */}
+      {post.coverImageUrl ? (
+        <img
+          src={post.coverImageUrl}
+          alt={post.title}
+          className="h-12 w-16 shrink-0 rounded-lg object-cover shadow-sm"
+        />
+      ) : (
+        <div
+          className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br ${gradient}`}
+          aria-hidden="true"
+        />
+      )}
 
       {/* Text */}
       <div className="min-w-0 flex-1">

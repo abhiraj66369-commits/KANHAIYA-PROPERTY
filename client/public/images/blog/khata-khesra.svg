@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4c1d95"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg3)"/>
+  <rect x="470" y="95" width="240" height="260" rx="22" fill="#ffffff" fill-opacity="0.14"/>
+  <path d="M515 160 H665 M515 210 H665 M515 260 H665 M590 135 V295" stroke="#ddd6fe" stroke-width="4" stroke-linecap="round"/>
+  <text x="70" y="175" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#ddd6fe">LAND RECORDS EXPLAINED</text>
+  <text x="70" y="225" font-family="Arial, sans-serif" font-size="40" font-weight="bold" fill="#ffffff">Khata, Khasra</text>
+  <text x="70" y="275" font-family="Arial, sans-serif" font-size="40" font-weight="bold" fill="#ffffff">&amp; Jamabandi</text>
+  <text x="70" y="325" font-family="Arial, sans-serif" font-size="20" fill="#ede9fe">How to Verify Ownership on Bihar Bhumi</text>
+</svg>
+

@@ -32,9 +32,10 @@ import {
 } from "lucide-react";
 import { authApi } from "../services/api/authApi";
 import { useAuthStore } from "../store/authStore";
+import { BRANDING } from "../constants/branding";
 import { INDIAN_STATES } from "@shared/constants/indianStates";
 
-const MAX_PHOTO_BYTES = 50 * 1024;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 const baseRegisterFields = {
   fullName: z.string().min(2, "Full name is too short"),
@@ -194,7 +195,7 @@ export function RegisterPage() {
     }
     if (file.size > MAX_PHOTO_BYTES) {
       setPhotoError(
-        `Photo must be under 50KB (this one is ${Math.ceil(file.size / 1024)}KB). Try compressing it.`
+        `Photo must be under 2MB (this one is ${Math.ceil(file.size / 1024)}KB).`
       );
       return;
     }
@@ -266,18 +267,18 @@ export function RegisterPage() {
           {/* Right: Contact + Accessibility */}
           <div className="flex items-center gap-5">
             <a
-              href="tel:18001234567"
+              href={`tel:+91${BRANDING.phone}`}
               className="flex items-center gap-1.5 text-[11px] text-gray-300 transition hover:text-white"
             >
               <Phone className="h-3 w-3" />
-              1800-123-4567
+              {BRANDING.phoneDisplay}
             </a>
             <a
-              href="mailto:support@kanhaiya.gov.in"
+              href={`mailto:${BRANDING.email}`}
               className="flex items-center gap-1.5 text-[11px] text-gray-300 transition hover:text-white"
             >
               <Mail className="h-3 w-3" />
-              support@kanhaiya.gov.in
+              {BRANDING.email}
             </a>
             <div className="flex items-center gap-1 border-l border-gray-700 pl-4">
               <button className="flex h-6 w-6 items-center justify-center rounded text-[10px] font-semibold text-gray-400 transition hover:bg-gray-700 hover:text-white">

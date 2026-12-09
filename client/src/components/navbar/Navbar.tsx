@@ -1,59 +1,87 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { ChevronDown, LayoutGrid, Menu, X } from "lucide-react";
+import {
+  ChevronDown,
+  LayoutGrid,
+  Menu,
+  X,
+  Calculator,
+  FileCheck,
+  CalendarClock,
+  Activity,
+  Award,
+  FileEdit,
+  BookOpen,
+  HelpCircle,
+  Video,
+  Headphones,
+} from "lucide-react";
 import { useCurrentUser, useHasRole } from "../../store/authStore";
 import { UserMenuDropdown } from "./UserMenuDropdown";
 import { NotificationBell } from "./NotificationBell";
+import { BRANDING } from "../../constants/branding";
 
 const NAV_LINKS = [
   { to: "/dashboard", label: "Dashboard" },
-  { to: "/property-registration", label: "Property Registration" },
+  { to: "/property-registration", label: "Registration" },
   { to: "/rate-calculator", label: "Rate Calculator" },
+  { to: "/land-records", label: "Land Records" },
   { to: "/blog", label: "Blog" },
 ];
 
-export const LAND_RECORDS_EXTERNAL_URL = "/land-records";
-
 const E_SERVICES = [
-  { to: "/e-services/stamp-duty", label: "Stamp Duty Calculator" },
-  { to: "/e-services/document-verification", label: "Document Verification" },
-  { to: "/e-services/appointments", label: "Appointment Booking" },
-  { to: "/e-services/track-application", label: "Track Application" },
-  { to: "/e-services/certificates", label: "Download Certificates" },
+  { to: "/e-services", label: "All Bihar E-Services", icon: LayoutGrid },
+  { to: "/e-services/stamp-duty", label: "Stamp Duty Calculator", icon: Calculator },
+  { to: "/e-services/document-verification", label: "Document Verification", icon: FileCheck },
+  { to: "/e-services/appointments", label: "Appointment Booking", icon: CalendarClock },
+  { to: "/e-services/track-application", label: "Track Application", icon: Activity },
+  { to: "/e-services/certificates", label: "Download Certificates", icon: Award },
+  { to: "/e-services/mutation", label: "Mutation (Dakhil-Kharij)", icon: FileEdit },
 ];
 
 const HELP_LINKS = [
-  { to: "/help/user-guide", label: "User Guide" },
-  { to: "/help/faq", label: "FAQ" },
-  { to: "/help/videos", label: "Video Tutorials" },
-  { to: "/help/desk", label: "Helpdesk" },
+  { to: "/help/user-guide", label: "User Guide", icon: BookOpen },
+  { to: "/help/faq", label: "FAQs", icon: HelpCircle },
+  { to: "/help/videos", label: "Video Tutorials", icon: Video },
+  { to: "/help/desk", label: "Helpdesk & Support", icon: Headphones },
 ];
 
-function NavDropdown({ label, items }: { label: string; items: { to: string; label: string }[] }) {
+function NavDropdown({
+  label,
+  items,
+}: {
+  label: string;
+  items: { to: string; label: string; icon: React.ElementType }[];
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative" onMouseLeave={() => setOpen(false)}>
       <button
         onClick={() => setOpen((v) => !v)}
         onMouseEnter={() => setOpen(true)}
-        className="flex items-center gap-1 text-sm font-medium text-ink-600 hover:text-primary-600"
+        className={`flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
+          open ? "bg-slate-100 text-primary-600" : "text-slate-600 hover:bg-slate-50 hover:text-primary-600"
+        }`}
         aria-expanded={open}
       >
         {label}
-        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-20 w-56 rounded-xl border border-border-200 bg-surface-0 py-2 shadow-card-hover">
-          {items.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="block px-4 py-2 text-sm text-ink-700 hover:bg-surface-50"
-              onClick={() => setOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
+        <div className="absolute left-0 top-full z-30 w-64 pt-1.5">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+            {items.map(({ to, label: itemLabel, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-700 transition hover:bg-primary-50 hover:text-primary-700"
+                onClick={() => setOpen(false)}
+              >
+                <Icon className="h-4 w-4 shrink-0 text-primary-600" aria-hidden="true" />
+                <span>{itemLabel}</span>
+              </Link>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -66,54 +94,66 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border-200 bg-surface-0/95 backdrop-blur">
-      <nav className="container flex h-16 items-center justify-between" aria-label="Main navigation">
-        <Link to="/" className="flex items-center gap-2" onClick={() => setMobileOpen(false)}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 text-sm font-bold text-white">
-            k
-          </span>
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <nav className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-3 px-4 lg:px-6" aria-label="Main navigation">
+        {/* Brand Logo */}
+        <Link to="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setMobileOpen(false)}>
+          <img
+            src={BRANDING.logoUrl}
+            alt="KANHAIYA Property Registration Logo"
+            className="h-10 w-10 rounded-xl border border-slate-200 bg-white object-contain p-0.5 shadow-sm"
+          />
           <span className="leading-tight">
-            <span className="block text-base font-bold text-primary-700">KANHAIYA</span>
-            <span className="block text-[10px] font-medium tracking-wide text-ink-600">
-              PROPERTY REGISTRATION
+            <span className="block text-[15px] font-extrabold tracking-tight text-slate-900">
+              {BRANDING.portalName}
+            </span>
+            <span className="block text-[9px] font-semibold uppercase tracking-wider text-primary-600">
+              Property Registration
             </span>
           </span>
         </Link>
 
-        <div className="hidden items-center gap-6 lg:flex">
+        {/* Center Single-Line Desktop Links */}
+        <div className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               className={({ isActive }) =>
-                `text-sm font-medium ${isActive ? "text-primary-600" : "text-ink-600 hover:text-primary-600"}`
+                `whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
+                  isActive
+                    ? "bg-primary-50 font-semibold text-primary-700"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-primary-600"
+                }`
               }
             >
               {link.label}
             </NavLink>
           ))}
-          <a
-            href={LAND_RECORDS_EXTERNAL_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm font-medium text-ink-600 hover:text-primary-600"
-          >
-            Land Records
-          </a>
           <NavDropdown label="E-Services" items={E_SERVICES} />
           <NavDropdown label="Help" items={HELP_LINKS} />
-          <Link to="/contact" className="text-sm font-medium text-ink-600 hover:text-primary-600">
+          <NavLink
+            to="/contact"
+            className={({ isActive }) =>
+              `whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
+                isActive
+                  ? "bg-primary-50 font-semibold text-primary-700"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-primary-600"
+              }`
+            }
+          >
             Contact Us
-          </Link>
+          </NavLink>
         </div>
 
-        <div className="flex items-center gap-3 sm:gap-4">
+        {/* Right Controls */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           {isAdmin && (
             <Link
               to="/admin"
-              className="hidden items-center gap-1.5 rounded-lg border border-border-200 px-3 py-1.5 text-sm font-medium text-ink-700 hover:bg-surface-50 lg:flex"
+              className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-slate-900 to-blue-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 lg:flex"
             >
-              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
               Admin Panel
             </Link>
           )}
@@ -123,52 +163,63 @@ export function Navbar() {
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
-            className="text-ink-700 lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
           >
-            {mobileOpen ? <X className="h-6 w-6" aria-hidden="true" /> : <Menu className="h-6 w-6" aria-hidden="true" />}
+            {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
       </nav>
 
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-border-200 bg-surface-0 px-4 py-4 lg:hidden">
+        <div className="max-h-[calc(100vh-64px)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-1">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-surface-50"
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 {link.label}
               </Link>
             ))}
-            <a
-              href={LAND_RECORDS_EXTERNAL_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-surface-50"
-            >
-              Land Records
-            </a>
-            <p className="mt-2 px-3 text-xs font-semibold uppercase tracking-wide text-ink-600">E-Services</p>
+            <p className="mt-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">E-Services</p>
             {E_SERVICES.map((item) => (
-              <Link key={item.to} to={item.to} onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm text-ink-700 hover:bg-surface-50">
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
                 {item.label}
               </Link>
             ))}
-            <p className="mt-2 px-3 text-xs font-semibold uppercase tracking-wide text-ink-600">Help</p>
+            <p className="mt-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Help</p>
             {HELP_LINKS.map((item) => (
-              <Link key={item.to} to={item.to} onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm text-ink-700 hover:bg-surface-50">
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
                 {item.label}
               </Link>
             ))}
-            <Link to="/contact" onClick={() => setMobileOpen(false)} className="mt-2 rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-surface-50">
+            <Link
+              to="/contact"
+              onClick={() => setMobileOpen(false)}
+              className="mt-2 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
               Contact Us
             </Link>
             {isAdmin && (
-              <Link to="/admin" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink-700 hover:bg-surface-50">
+              <Link
+                to="/admin"
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white"
+              >
+                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
                 Admin Panel
               </Link>
             )}

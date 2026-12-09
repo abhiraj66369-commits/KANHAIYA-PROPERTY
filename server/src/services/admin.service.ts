@@ -2,16 +2,31 @@ import { prisma } from "../config/prisma.js";
 
 export const adminService = {
   async dashboard() {
-    const [totalRegistrations, pendingApprovals, totalUsers, recentApplications, statusCounts] = await Promise.all([
+    const [
+      totalRegistrations,
+      pendingApprovals,
+      totalUsers,
+      recentApplications,
+      statusCounts,
+      totalDocuments,
+      pendingDocuments,
+      verifiedDocuments,
+    ] = await Promise.all([
       prisma.property.count(),
       prisma.application.count({ where: { status: { in: ["SUBMITTED", "DOCUMENT_VERIFICATION", "UNDER_REVIEW"] } } }),
       prisma.user.count(),
       prisma.application.findMany({
-        include: { property: true },
+        include: {
+          property: { include: { documents: { where: { deletedAt: null } } } },
+          applicant: { select: { fullName: true, email: true } },
+        },
         orderBy: { createdAt: "desc" },
-        take: 5,
+        take: 6,
       }),
       prisma.application.groupBy({ by: ["status"], _count: true }),
+      prisma.document.count({ where: { deletedAt: null } }),
+      prisma.document.count({ where: { deletedAt: null, status: "PENDING" } }),
+      prisma.document.count({ where: { deletedAt: null, status: "VERIFIED" } }),
     ]);
 
     const revenueAgg = await prisma.payment.aggregate({
@@ -23,6 +38,9 @@ export const adminService = {
       totalRegistrations,
       pendingApprovals,
       totalUsers,
+      totalDocuments,
+      pendingDocuments,
+      verifiedDocuments,
       revenueThisMonth: revenueAgg._sum.totalAmount ?? 0,
       recentApplications,
       statusCounts: statusCounts.map((s: { status: string; _count: number }) => ({ status: s.status, count: s._count })),
@@ -73,18 +91,28 @@ export const adminService = {
     });
   },
 
-  async approveApplication(applicationId: string, adminId: string) {
+  async approveApplication(applicationId: string, adminId: string, remarks?: string) {
+    const finalRemarks = remarks?.trim() || "Application and property details approved by admin.";
     const app = await prisma.application.update({
       where: { id: applicationId },
-      data: { status: "APPROVED" },
+      data: { status: "APPROVED", remarks: finalRemarks },
     });
     await prisma.applicationTimeline.create({
-      data: { applicationId, status: "APPROVED", remarks: "Approved by admin" },
+      data: { applicationId, status: "APPROVED", remarks: finalRemarks, officerName: "Admin" },
+    });
+    await prisma.notification.create({
+      data: {
+        userId: app.applicantId,
+        title: `Application Approved (${app.applicationCode})`,
+        message: finalRemarks,
+        channel: "IN_APP",
+        status: "SENT",
+      },
     });
     await prisma.auditLog.create({
       data: {
         userId: adminId,
-        action: "Application status updated to Approved",
+        action: `Application status updated to Approved (${app.applicationCode})`,
         entityType: "Application",
         entityId: applicationId,
         requestId: crypto.randomUUID(),
@@ -99,12 +127,51 @@ export const adminService = {
       data: { status: "REJECTED", remarks: reason },
     });
     await prisma.applicationTimeline.create({
-      data: { applicationId, status: "REJECTED", remarks: reason },
+      data: { applicationId, status: "REJECTED", remarks: reason, officerName: "Admin" },
+    });
+    await prisma.notification.create({
+      data: {
+        userId: app.applicantId,
+        title: `Application Rejected (${app.applicationCode})`,
+        message: reason,
+        channel: "IN_APP",
+        status: "SENT",
+      },
     });
     await prisma.auditLog.create({
       data: {
         userId: adminId,
-        action: "Application status updated to Rejected",
+        action: `Application status updated to Rejected (${app.applicationCode})`,
+        entityType: "Application",
+        entityId: applicationId,
+        requestId: crypto.randomUUID(),
+      },
+    });
+    return app;
+  },
+
+  async updateApplicationStatus(applicationId: string, status: string, remarks: string | undefined, adminId: string) {
+    const finalRemarks = remarks?.trim() || `Status updated to ${status.replace(/_/g, " ")}`;
+    const app = await prisma.application.update({
+      where: { id: applicationId },
+      data: { status: status as any, remarks: finalRemarks },
+    });
+    await prisma.applicationTimeline.create({
+      data: { applicationId, status: status as any, remarks: finalRemarks, officerName: "Admin" },
+    });
+    await prisma.notification.create({
+      data: {
+        userId: app.applicantId,
+        title: `Application Update (${app.applicationCode})`,
+        message: `${status.replace(/_/g, " ")}: ${finalRemarks}`,
+        channel: "IN_APP",
+        status: "SENT",
+      },
+    });
+    await prisma.auditLog.create({
+      data: {
+        userId: adminId,
+        action: `Application status updated to ${status} (${app.applicationCode})`,
         entityType: "Application",
         entityId: applicationId,
         requestId: crypto.randomUUID(),

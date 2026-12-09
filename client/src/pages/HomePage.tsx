@@ -15,6 +15,7 @@ import {
   Building2,
 } from "lucide-react";
 import { useIsAuthenticated } from "../store/authStore";
+import { BRANDING } from "../constants/branding";
 
 const HERO_IMAGE = "https://res.cloudinary.com/xk4jdoao/image/upload/v1784773574/ChatGPT_Image_Jul_23_2026_07_55_59_AM_qgpfx9.png";
 
@@ -98,10 +99,17 @@ export function HomePage() {
             transition={{ duration: 0.6, ease: "easeOut" }}
             className="max-w-xl py-16 sm:py-0"
           >
-            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-ink-200 bg-white px-4 py-1.5 text-sm font-medium text-ink-700 shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-primary-600" aria-hidden="true" />
-              Official Government Portal
-            </span>
+            <div className="mb-5 flex flex-wrap items-center gap-3">
+              <img
+                src={BRANDING.logoUrl}
+                alt="KANHAIYA Logo"
+                className="h-12 w-12 rounded-2xl border border-slate-200 bg-white object-contain p-0.5 shadow-sm"
+              />
+              <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 shadow-sm">
+                <span className="h-2 w-2 rounded-full bg-primary-600" aria-hidden="true" />
+                Official Property Portal • {BRANDING.taglineHindi}
+              </span>
+            </div>
             <h1 className="text-4xl font-extrabold leading-[1.15] text-ink-900 sm:text-5xl">
               Welcome to <span className="text-primary-600">KANHAIYA</span>
               <br />
@@ -119,8 +127,8 @@ export function HomePage() {
                 {isAuthenticated ? "Register Property" : "Register Property"}
               </Link>
               <Link
-                to="https://biharbhumi.bihar.gov.in/Biharbhumi/Default"
-                className="flex items-center gap-2 rounded-xl border border-ink-200 bg-white px-6 py-3 font-semibold text-ink-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ink-50"
+                to="/land-records"
+                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3 font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50"
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
                 Search Land Records
@@ -157,10 +165,10 @@ export function HomePage() {
             >
               <Link
                 to={to}
-                className="card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-card-hover"
+                className="card group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-card-hover"
               >
                 <Building2
-                  className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 text-ink-900/[0.04] transition-transform duration-300 group-hover:scale-110"
+                  className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 text-slate-900/[0.04] transition-transform duration-300 group-hover:scale-110"
                   aria-hidden="true"
                 />
                 <span
@@ -170,11 +178,11 @@ export function HomePage() {
                 <span
                   className={`relative mb-4 flex h-12 w-12 items-center justify-center rounded-full ${color} transition-transform group-hover:scale-110`}
                 >
-                  <Icon className="h-5.5 w-5.5" aria-hidden="true" />
+                  <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <h3 className="relative font-semibold text-ink-900">{title}</h3>
-                <p className="relative mt-1.5 flex-1 text-sm leading-relaxed text-ink-500">{desc}</p>
-                <span className="relative mt-4 flex h-9 w-9 items-center justify-center rounded-full border border-ink-200 text-primary-600 transition-all group-hover:translate-x-0.5 group-hover:border-primary-200 group-hover:bg-primary-50">
+                <h3 className="relative font-semibold text-slate-900">{title}</h3>
+                <p className="relative mt-1.5 flex-1 text-sm leading-relaxed text-slate-600">{desc}</p>
+                <span className="relative mt-4 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-primary-600 transition-all group-hover:translate-x-0.5 group-hover:border-primary-200 group-hover:bg-primary-50">
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </span>
               </Link>

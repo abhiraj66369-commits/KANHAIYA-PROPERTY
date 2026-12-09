@@ -39,12 +39,12 @@ export const STAMP_DUTY_RATE = 0.07; // 7%
 export const REGISTRATION_FEE_RATE = 0.01; // 1%
 
 export const REQUIRED_DOCUMENT_TYPES = [
-  { key: "SALE_DEED", label: "Sale Deed / Agreement", accept: ".pdf,.doc,.docx", required: true },
-  { key: "AADHAAR", label: "Aadhaar Card", accept: ".jpg,.jpeg,.png,.pdf", required: true },
-  { key: "PAN", label: "PAN Card", accept: ".jpg,.jpeg,.png,.pdf", required: true },
-  { key: "PROPERTY_TITLE", label: "Property Title Document", accept: ".pdf", required: false },
-  { key: "PASSPORT_PHOTO", label: "Passport Size Photo", accept: ".jpg,.jpeg,.png", required: true },
-  { key: "ADDRESS_PROOF", label: "Address Proof", accept: ".jpg,.jpeg,.png,.pdf", required: false },
-  { key: "ENCUMBRANCE_CERTIFICATE", label: "Encumbrance Certificate", accept: ".pdf", required: false },
-  { key: "PROPERTY_TAX_RECEIPT", label: "Property Tax Receipt", accept: ".pdf", required: false },
+  { key: "SALE_DEED", label: "Sale Deed / Agreement (Image)", accept: ".jpg,.jpeg,.png,.webp", required: true },
+  { key: "AADHAAR", label: "Aadhaar Card (Image)", accept: ".jpg,.jpeg,.png,.webp", required: true },
+  { key: "PAN", label: "PAN Card (Image)", accept: ".jpg,.jpeg,.png,.webp", required: true },
+  { key: "PROPERTY_TITLE", label: "Property Title / Khatiyan (Image)", accept: ".jpg,.jpeg,.png,.webp", required: false },
+  { key: "PASSPORT_PHOTO", label: "Passport Size Photo (Image)", accept: ".jpg,.jpeg,.png,.webp", required: true },
+  { key: "ADDRESS_PROOF", label: "Address Proof (Image)", accept: ".jpg,.jpeg,.png,.webp", required: false },
+  { key: "ENCUMBRANCE_CERTIFICATE", label: "Encumbrance Document (Image)", accept: ".jpg,.jpeg,.png,.webp", required: false },
+  { key: "PROPERTY_TAX_RECEIPT", label: "Lagan / Tax Receipt (Image)", accept: ".jpg,.jpeg,.png,.webp", required: false },
 ] as const;

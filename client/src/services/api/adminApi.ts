@@ -1,16 +1,48 @@
 import { apiClient } from "./apiClient";
 import type { ApiResponse } from "@shared/types/api";
 
+export interface AdminDocumentRow {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  documentType: string;
+  fileSizeKb: number;
+  status: string;
+  rejectionReason?: string | null;
+  createdAt?: string;
+  uploadedBy: { fullName: string; email?: string; phone?: string | null };
+  property?: {
+    id: string;
+    propertyCode: string;
+    district: string;
+    tehsil?: string | null;
+    village?: string | null;
+  };
+}
+
 export interface AdminDashboardData {
   totalRegistrations: number;
   pendingApprovals: number;
   totalUsers: number;
+  totalDocuments?: number;
+  pendingDocuments?: number;
+  verifiedDocuments?: number;
   revenueThisMonth: number;
   recentApplications: {
     id: string;
     applicationCode: string;
     status: string;
-    property: { propertyCode: string; district: string; propertyType: string; areaSqFt: string; propertyValue: string };
+    remarks?: string | null;
+    createdAt?: string;
+    applicant?: { fullName: string; email: string };
+    property: {
+      propertyCode: string;
+      district: string;
+      propertyType: string;
+      areaSqFt: string;
+      propertyValue: string;
+      documents?: AdminDocumentRow[];
+    };
   }[];
   statusCounts: { status: string; count: number }[];
 }
@@ -29,17 +61,33 @@ export interface AdminPropertyRow {
   id: string;
   applicationCode: string;
   status: string;
-  applicant: { fullName: string };
-  property: { propertyCode: string; district: string; propertyType: string; areaSqFt: string; propertyValue: string };
-}
-
-export interface AdminDocumentRow {
-  id: string;
-  fileName: string;
-  documentType: string;
-  fileSizeKb: number;
-  status: string;
-  uploadedBy: { fullName: string };
+  remarks?: string | null;
+  createdAt: string;
+  applicant: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone?: string | null;
+    village?: string | null;
+    district?: string | null;
+  };
+  property: {
+    id: string;
+    propertyCode: string;
+    district: string;
+    tehsil?: string | null;
+    village?: string | null;
+    khataNumber?: string | null;
+    khasraNumber?: string | null;
+    fullAddress: string;
+    sellerFullName?: string | null;
+    sellerPhone?: string | null;
+    propertyType: string;
+    areaSqFt: string;
+    propertyValue: string;
+    documents: AdminDocumentRow[];
+  };
+  timeline?: { id: string; status: string; remarks?: string | null; createdAt: string }[];
 }
 
 export interface LogEntry {
@@ -68,12 +116,16 @@ export const adminApi = {
     const { data } = await apiClient.get<ApiResponse<AdminPropertyRow[]>>("/admin/properties", { params: filter });
     return data.data!;
   },
-  async approveApplication(id: string) {
-    const { data } = await apiClient.post<ApiResponse<unknown>>(`/admin/properties/${id}/approve`);
+  async approveApplication(id: string, remarks?: string) {
+    const { data } = await apiClient.post<ApiResponse<unknown>>(`/admin/properties/${id}/approve`, { remarks });
     return data.data;
   },
   async rejectApplication(id: string, reason: string) {
     const { data } = await apiClient.post<ApiResponse<unknown>>(`/admin/properties/${id}/reject`, { reason });
+    return data.data;
+  },
+  async updateApplicationStatus(id: string, status: string, remarks?: string) {
+    const { data } = await apiClient.post<ApiResponse<unknown>>(`/admin/properties/${id}/status`, { status, remarks });
     return data.data;
   },
   async documentQueue() {

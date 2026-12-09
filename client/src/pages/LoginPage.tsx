@@ -14,6 +14,7 @@ import {
   FileText,
   LogIn,
 } from "lucide-react";
+import { BRANDING } from "../constants/branding";
 import { authApi } from "../services/api/authApi";
 import { useAuthStore } from "../store/authStore";
 
@@ -148,12 +149,9 @@ export function LoginPage() {
   }
 
   return (
-    /* ── Outer wrapper: full viewport height minus navbar (72px) ── */
-    <div
-      className="relative isolate w-full overflow-hidden"
-      style={{ height: "calc(100vh - 72px)", minHeight: "680px" }}
-    >
-      {/* ── Background image – covers the entire hero, no crop, no zoom ── */}
+    /* ── Outer wrapper: full viewport min-height, never clips the login card ── */
+    <div className="relative isolate flex min-h-[calc(100vh-64px)] w-full items-center py-6 sm:py-8">
+      {/* ── Background image ── */}
       <div
         className="absolute inset-0 -z-10"
         style={{
@@ -165,62 +163,48 @@ export function LoginPage() {
         }}
       />
 
-      {/* ── White gradient overlay – only behind left content, very soft ── */}
-      <div
-        className="absolute inset-0 -z-10"
-        style={{
-          background:
-            "",
-        }}
-      />
-
-      {/* ── Content grid ── */}
-      <div className="relative z-10 h-full w-full">
+      {/* ── Responsive content grid ── */}
+      <div className="container relative z-10 mx-auto flex flex-col items-center justify-between gap-8 lg:flex-row lg:items-center">
         {/* ============================================================
             LEFT PANEL
         ============================================================ */}
-        <div className="flex h-full flex-col justify-center px-12 pb-10 pt-10 lg:w-[58%] xl:pl-44 xl:pr-20">
+        <div className="hidden flex-1 flex-col justify-center pr-6 lg:flex">
           {/* Logo / Branding */}
-          <div className="flex items-center gap-3">
-            <div
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-blue-700 bg-white"
-              style={{ padding: "6px" }}
-            >
-              <EmblemIcon className="h-full w-full text-blue-700" />
-            </div>
+          <div className="flex items-center gap-3.5">
+            <img
+              src={BRANDING.logoUrl}
+              alt="KANHAIYA Property Registration Logo"
+              className="h-16 w-16 shrink-0 rounded-2xl border-2 border-blue-700/80 bg-white object-contain p-1 shadow-md"
+            />
             <div>
               <h2 className="text-2xl font-extrabold leading-none tracking-wide text-blue-700">
-                KANHAIYA
+                {BRANDING.portalName}
               </h2>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-slate-900">
-                Property Registration Portal
+              <p className="mt-0.5 text-[11px] font-bold uppercase tracking-widest text-slate-900">
+                {BRANDING.portalSubtitle}
               </p>
               <p className="mt-0.5 text-xs font-medium text-slate-800">
-                बिहार सरकार{" "}
-                <span className="mx-1 text-slate-500">|</span>{" "}
-                Govenment of Bihar
+                बिहार सरकार <span className="mx-1 text-slate-500">|</span> Government of Bihar
               </p>
             </div>
           </div>
 
           {/* Welcome heading */}
-          <div className="mt-10">
-            <h1 className="text-[56px] font-black leading-[1.05] tracking-tight text-slate-900">
+          <div className="mt-8">
+            <h1 className="text-5xl font-black leading-[1.06] tracking-tight text-slate-900 xl:text-[54px]">
               Welcome Back!
             </h1>
-            <p className="mt-3 max-w-[420px] text-[15px] leading-relaxed text-slate-800">
-              Login to your account to access property registration,
-              <br />
-              land records, rate calculator and more services.
+            <p className="mt-3 max-w-[440px] text-[15px] leading-relaxed text-slate-800">
+              Login to your account to access property registration, land records, rate calculator and more services.
             </p>
           </div>
 
           {/* Feature cards */}
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap gap-3">
             {FEATURES.map(({ icon: Icon, title, description }) => (
               <div
                 key={title}
-                className="flex items-start gap-2.5 rounded-2xl bg-white/80 px-3 py-3 shadow-sm backdrop-blur-sm"
+                className="flex items-start gap-2.5 rounded-2xl bg-white/85 px-3 py-3 shadow-sm backdrop-blur-sm"
                 style={{ width: "178px" }}
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100">
@@ -240,40 +224,33 @@ export function LoginPage() {
         </div>
 
         {/* ============================================================
-            RIGHT PANEL – Login Card
-            Absolutely positioned to right edge, vertically centered
+            RIGHT PANEL – Login Card (always fits cleanly inside viewport)
         ============================================================ */}
-        <div
-          className="absolute right-8 top-1/2 -translate-y-1/2"
-          style={{ width: "440px" }}
-        >
-          <div
-            className="w-full rounded-3xl bg-white shadow-2xl"
-            style={{ padding: "0px 36px 11px" }}
-          >
+        <div className="w-full max-w-[430px] shrink-0">
+          <div className="w-full rounded-3xl border border-slate-100 bg-white px-6 py-6 shadow-2xl sm:px-8 sm:py-7">
             {/* Avatar icon */}
             <div className="flex justify-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
-                <User className="h-7 w-7 text-blue-500" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 ring-4 ring-blue-50/60">
+                <User className="h-6 w-6 text-blue-600" />
               </div>
             </div>
 
             {/* Title */}
-            <h1 className="mt-4 text-center text-[22px] font-bold leading-tight text-slate-900">
+            <h1 className="mt-3 text-center text-xl font-bold leading-tight text-slate-900">
               Login to your account
             </h1>
-            <p className="mt-1 text-center text-sm text-slate-400">
+            <p className="mt-0.5 text-center text-xs text-slate-500">
               Enter your credentials to continue
             </p>
 
             {/* Secure Login banner */}
-            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-green-50 px-4 py-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100">
-                <ShieldCheck className="h-5 w-5 text-green-600" />
+            <div className="mt-3.5 flex items-center gap-3 rounded-2xl bg-emerald-50 px-3.5 py-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100">
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
               </div>
               <div>
-                <p className="text-sm font-bold text-green-800">Secure Login</p>
-                <p className="text-xs text-green-700">
+                <p className="text-xs font-bold text-emerald-800">Secure Login</p>
+                <p className="text-[11px] text-emerald-700">
                   Your information is safe with us
                 </p>
               </div>
@@ -282,7 +259,7 @@ export function LoginPage() {
             {/* Server error */}
             {serverError && (
               <div
-                className="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+                className="mt-3 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-600"
                 role="alert"
               >
                 {serverError}
@@ -292,7 +269,7 @@ export function LoginPage() {
             {/* Form */}
             <form
               onSubmit={handleSubmit(onSubmit)}
-              className="mt-5 space-y-4"
+              className="mt-4 space-y-3"
               noValidate
             >
               {/* Email */}
@@ -397,7 +374,7 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition-colors hover:bg-blue-700 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition-colors hover:bg-blue-700 disabled:opacity-60"
               >
                 <LogIn className="h-4 w-4" />
                 {isSubmitting ? "Signing in…" : "Login"}
@@ -405,7 +382,7 @@ export function LoginPage() {
             </form>
 
             {/* Divider */}
-            <div className="mt-5 flex items-center">
+            <div className="mt-3.5 flex items-center">
               <div className="h-px flex-1 bg-slate-200" />
               <span className="mx-3 text-xs text-slate-400">
                 or continue with
@@ -418,14 +395,14 @@ export function LoginPage() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={isGoogleRedirecting}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-3.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
             >
               <GoogleIcon className="h-5 w-5" />
               {isGoogleRedirecting ? "Redirecting to Google…" : "Continue with Google"}
             </button>
 
             {/* Register link */}
-            <p className="mt-5 text-center text-sm text-slate-600">
+            <p className="mt-3.5 text-center text-xs text-slate-600">
               Don&apos;t have an account?{" "}
               <Link
                 to="/register"

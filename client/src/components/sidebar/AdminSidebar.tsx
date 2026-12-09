@@ -15,6 +15,7 @@ import {
 import { useState } from "react";
 import { useAuthStore, useCurrentUser } from "../../store/authStore";
 import { authApi } from "../../services/api/authApi";
+import { BRANDING } from "../../constants/branding";
 
 const NAV_ITEMS = [
   { to: "/admin", label: "Dashboard", icon: LayoutGrid, end: true },
@@ -41,14 +42,16 @@ export function AdminSidebar() {
 
   const sidebarContent = (
     <>
-      <div className="flex items-center justify-between border-b border-border-200 px-6 py-5">
-        <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 text-sm font-bold text-white">
-            K
-          </span>
+      <div className="flex items-center justify-between border-b border-border-200 px-6 py-4">
+        <div className="flex items-center gap-2.5">
+          <img
+            src={BRANDING.logoUrl}
+            alt="KANHAIYA Logo"
+            className="h-10 w-10 rounded-xl border border-slate-200 bg-white object-contain p-0.5 shadow-sm"
+          />
           <div className="leading-tight">
-            <p className="text-base font-bold text-primary-700">KANHAIYA</p>
-            <p className="text-[10px] font-medium tracking-wide text-ink-600">ADMIN PANEL</p>
+            <p className="text-base font-bold text-slate-900">{BRANDING.portalName}</p>
+            <p className="text-[10px] font-semibold tracking-wide text-primary-600">ADMIN PANEL</p>
           </div>
         </div>
         <button
