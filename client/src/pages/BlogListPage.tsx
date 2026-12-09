@@ -21,11 +21,27 @@ import {
   Zap,
   ListChecks,
 } from "lucide-react";
+import { BRANDING } from "../constants/branding";
 import { blogApi } from "../services/api/blogApi";
 
-// ─── Config ──────────────────────────────────────────────────────────────────
-// Replace this URL with your actual YouTube embed URL when ready.
-const YOUTUBE_VIDEO_ID = "kKZN-EpB3rc"; // ← change to your real video ID
+// ─── Verified Bihar Property & Land Record YouTube Videos ────────────────────
+const FEATURED_VIDEOS = [
+  {
+    id: "Nv-g26BbiGk",
+    shortLabel: "Registry & Stamp Duty",
+    title: "Bihar Jamin Registry New Update | Stamp Duty & Registry Process",
+  },
+  {
+    id: "kBKvY8nDIxo",
+    shortLabel: "Dakhil-Kharij (Mutation)",
+    title: "Bihar Dakhil Kharij Online | Land Mutation Kaise Kare",
+  },
+  {
+    id: "M01OZeI6iVg",
+    shortLabel: "Jamabandi Panji",
+    title: "Bihar Bhumi Jamabandi Panji Number Kaise Dekhe",
+  },
+] as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 const CATEGORIES = [
@@ -307,6 +323,8 @@ export function BlogListPage() {
 
   // ── Category filter state (frontend only, no backend change) ────────────
   const [activeCategory, setActiveCategory] = useState<CategoryKey>("all");
+  const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+  const activeVideo = FEATURED_VIDEOS[activeVideoIdx];
 
   const filteredPosts =
     activeCategory === "all"
@@ -392,50 +410,44 @@ export function BlogListPage() {
             </a>
           </div>
 
-          {/* RIGHT SIDE — YouTube video */}
-          <div className="w-full flex-1 lg:max-w-[520px]">
-            <div className="overflow-hidden rounded-2xl shadow-2xl">
-              {/* YouTube-style top bar */}
+          {/* RIGHT SIDE — Real Bihar Property YouTube Video Player */}
+          <div className="w-full flex-1 lg:max-w-[540px]">
+            <div className="overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-2xl">
+              {/* Top bar */}
               <div className="flex items-center justify-between bg-white px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
-                    K
-                  </span>
-                  <p className="text-[11px] font-medium text-gray-700 leading-tight">
-                    KANHAIYA Property Registration Portal
-                    <br />
-                    <span className="text-[10px] text-gray-400">
-                      Simplifying Property Services in Bihar
-                    </span>
-                  </p>
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={BRANDING.logoUrl}
+                    alt={BRANDING.portalName}
+                    className="h-8 w-8 rounded-lg object-contain"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-slate-900">{activeVideo.title}</p>
+                    <p className="text-[10px] text-slate-500">
+                      KANHAIYA • Bihar Property &amp; Land Guide
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 text-xs text-gray-400">
-                  <button
-                    className="transition hover:text-gray-600 focus-visible:outline-none"
-                    aria-label="Watch later"
-                  >
-                    Watch later
-                  </button>
-                  <button
-                    className="transition hover:text-gray-600 focus-visible:outline-none"
-                    aria-label="Share video"
-                  >
-                    Share
-                  </button>
-                </div>
+                <a
+                  href={`https://www.youtube.com/watch?v=${activeVideo.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-red-700"
+                >
+                  YouTube ↗
+                </a>
               </div>
 
               {/* Iframe embed */}
               <div className="relative aspect-video w-full bg-black">
                 <iframe
-                  src={`https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}?autoplay=1&mute=1&playsinline=1&rel=0`}
-                  title="KANHAIYA Property Registration Portal — Simplifying Property Services in Bihar"
-                  allow="autoplay; encrypted-media; picture-in-picture"
+                  key={activeVideo.id}
+                  src={`https://www.youtube-nocookie.com/embed/${activeVideo.id}?rel=0&modestbranding=1`}
+                  title={activeVideo.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                   className="absolute inset-0 h-full w-full"
-                  loading="lazy"
                 />
-                {/* Fallback play overlay in case iframe is blocked */}
                 <noscript>
                   <div className="absolute inset-0 flex items-center justify-center bg-gray-900">
                     <Play className="h-16 w-16 text-white" aria-hidden="true" />
@@ -443,15 +455,22 @@ export function BlogListPage() {
                 </noscript>
               </div>
 
-              {/* YouTube footer bar */}
-              <div className="flex items-center justify-between bg-gray-900 px-4 py-2">
-                <span className="text-xs text-gray-400">Watch on</span>
-                <span className="flex items-center gap-1 text-xs font-bold text-white">
-                  <svg viewBox="0 0 90 20" className="h-4 w-auto fill-white" aria-label="YouTube">
-                    <path d="M27.9727 3.12324C27.6435 1.89323 26.6768 0.926623 25.4468 0.597366C23.2197 7.62939e-07 14.285 0 14.285 0C14.285 0 5.35042 7.62939e-07 3.12323 0.597366C1.89323 0.926623 0.926623 1.89323 0.597366 3.12324C0 5.35042 0 10 0 10C0 10 0 14.6496 0.597366 16.8768C0.926623 18.1068 1.89323 19.0734 3.12323 19.4026C5.35042 20 14.285 20 14.285 20C14.285 20 23.2197 20 25.4468 19.4026C26.6768 19.0734 27.6435 18.1068 27.9727 16.8768C28.5701 14.6496 28.5701 10 28.5701 10C28.5701 10 28.5677 5.35042 27.9727 3.12324ZM11.4253 14.2854V5.71458L18.8477 10.0027L11.4253 14.2854Z" />
-                    <path d="M36.6024 12.084L34.9622 6.49398H32.3194L34.8948 14.2248C34.6773 14.9136 34.4409 15.4422 34.1858 15.8105C33.9374 16.1718 33.6913 16.4143 33.4475 16.538C33.2104 16.6618 32.9124 16.7538 32.5535 16.8141C32.2013 16.8745 31.8558 16.9167 31.5171 16.9408V19.0746C31.8692 19.0921 32.2078 19.1025 32.5331 19.1062C33.7098 19.1062 34.6617 18.9 35.3892 18.4875C36.1233 18.075 36.746 17.4178 37.2572 16.5159C37.7684 15.6141 38.3285 14.2948 38.9375 12.5582L41.5603 6.49398H39.0347L36.6024 12.084Z" />
-                  </svg>
-                </span>
+              {/* Topic switcher tabs */}
+              <div className="flex flex-wrap items-center gap-1.5 bg-slate-950 px-3 py-2.5">
+                {FEATURED_VIDEOS.map((vid, idx) => (
+                  <button
+                    key={vid.id}
+                    type="button"
+                    onClick={() => setActiveVideoIdx(idx)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                      idx === activeVideoIdx
+                        ? "bg-primary-600 text-white"
+                        : "bg-white/10 text-slate-300 hover:bg-white/20"
+                    }`}
+                  >
+                    {idx + 1}. {vid.shortLabel}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -74,6 +74,12 @@ export function ApplicationDetailPage() {
     },
     enabled: Boolean(id),
   });
+
+  useEffect(() => {
+    if (application?.applicationCode) {
+      document.title = `${application.applicationCode} Response Tracker — KANHAIYA`;
+    }
+  }, [application?.applicationCode]);
 
   const { data: payments } = useQuery({ queryKey: ["payments"], queryFn: paymentApi.myPayments });
   const { data: appointments } = useQuery({ queryKey: ["appointments"], queryFn: appointmentApi.myAppointments });

@@ -177,10 +177,22 @@ export function FaqPage() {
 export function VideoTutorialsPage() {
   const tutorials = [
     {
-      title: "How to Register Property & Upload Document Images",
-      duration: "4 min walkthrough",
-      desc: "Complete demo from Rate Calculator to uploading JPG/PNG documents on Cloudinary.",
-      embedId: "kKZN-EpB3rc",
+      title: "Bihar Jamin Registry & Stamp Duty Process",
+      duration: "Property Registry",
+      desc: "Understand Bihar stamp duty, registration fee calculation, and online registry steps.",
+      embedId: "Nv-g26BbiGk",
+    },
+    {
+      title: "Bihar Dakhil-Kharij (Mutation) Online Guide",
+      duration: "Bihar Bhumi",
+      desc: "Complete step-by-step online mutation process on the Bihar Bhumi portal.",
+      embedId: "kBKvY8nDIxo",
+    },
+    {
+      title: "How to Check Jamabandi Panji Online",
+      duration: "Land Records",
+      desc: "Find your Khata, Khesra, and Jamabandi Panji number online in Bihar.",
+      embedId: "M01OZeI6iVg",
     },
     {
       title: "Bihar Bhumi Official Revenue Video Training",
@@ -200,7 +212,7 @@ export function VideoTutorialsPage() {
           </span>
           <h1 className="mt-3 text-3xl font-extrabold">Step-by-Step Video Guides</h1>
           <p className="mt-2 text-sm text-slate-300">
-            Learn how to use KANHAIYA and Bihar Bhumi portals effortlessly.
+            Learn Bihar property registry, Dakhil-Kharij, and Jamabandi verification step by step.
           </p>
         </div>
 
@@ -210,7 +222,7 @@ export function VideoTutorialsPage() {
               {t.embedId ? (
                 <div className="aspect-video bg-slate-900">
                   <iframe
-                    src={`https://www.youtube.com/embed/${t.embedId}`}
+                    src={`https://www.youtube-nocookie.com/embed/${t.embedId}?rel=0`}
                     title={t.title}
                     allowFullScreen
                     className="h-full w-full"

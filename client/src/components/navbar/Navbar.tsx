@@ -22,11 +22,12 @@ import { NotificationBell } from "./NotificationBell";
 import { BRANDING } from "../../constants/branding";
 
 const NAV_LINKS = [
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/property-registration", label: "Registration" },
-  { to: "/rate-calculator", label: "Rate Calculator" },
-  { to: "/land-records", label: "Land Records" },
-  { to: "/blog", label: "Blog" },
+  { to: "/", label: "Home", end: true },
+  { to: "/dashboard", label: "Dashboard", end: false },
+  { to: "/property-registration", label: "Registration", end: false },
+  { to: "/rate-calculator", label: "Rate Calculator", end: false },
+  { to: "/land-records", label: "Land Records", end: false },
+  { to: "/blog", label: "Blog", end: false },
 ];
 
 const E_SERVICES = [
@@ -119,6 +120,7 @@ export function Navbar() {
             <NavLink
               key={link.to}
               to={link.to}
+              end={link.end}
               className={({ isActive }) =>
                 `whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
                   isActive

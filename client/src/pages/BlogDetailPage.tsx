@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Calendar, Eye, Tag } from "lucide-react";
@@ -10,6 +11,12 @@ export function BlogDetailPage() {
     queryFn: () => blogApi.get(slug!),
     enabled: Boolean(slug),
   });
+
+  useEffect(() => {
+    if (post?.title) {
+      document.title = `${post.title} — KANHAIYA Blog`;
+    }
+  }, [post?.title]);
 
   if (isLoading) return <div className="container py-16 text-center text-sm text-slate-600">Loading article…</div>;
   if (!post) return <div className="container py-16 text-center text-sm text-slate-600">Article not found.</div>;
