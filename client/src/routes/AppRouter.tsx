@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
 import { AdminShell } from "../components/layout/AdminShell";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -79,6 +79,7 @@ const router = createBrowserRouter([
       { path: "/help/faq", element: <FaqPage /> },
       { path: "/help/videos", element: <VideoTutorialsPage /> },
       { path: "/help/desk", element: <HelpdeskPage /> },
+      { path: "/help/contact", element: <Navigate to="/contact" replace /> },
       { path: "/contact", element: <ContactUsPage /> },
       { path: "/profile", element: <ProtectedRoute><ProfilePage /></ProtectedRoute> },
       {

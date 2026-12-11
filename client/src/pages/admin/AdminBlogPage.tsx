@@ -1260,9 +1260,9 @@ export function AdminBlogPage() {
                       className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-[#E2E8F0] p-3"
                     >
                       <img
-                        src={`https://img.youtube.com/vi/${v.youtubeId}/mqdefault.jpg`}
+                        src={`https://i.ytimg.com/vi/${v.youtubeId}/mqdefault.jpg`}
                         alt={v.title}
-                        className="w-full sm:w-36 aspect-video rounded-lg object-cover shrink-0"
+                        className="w-full sm:w-36 aspect-video rounded-lg object-cover shrink-0 bg-slate-100"
                       />
                       <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">

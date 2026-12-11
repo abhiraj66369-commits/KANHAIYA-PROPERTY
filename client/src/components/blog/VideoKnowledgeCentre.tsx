@@ -10,6 +10,101 @@ interface VideoKnowledgeCentreProps {
   isLoading?: boolean;
 }
 
+const FALLBACK_VERIFIED_VIDEOS: VideoResource[] = [
+  {
+    id: "fallback-nv-g26bbigk",
+    youtubeId: "Nv-g26BbiGk",
+    title: "Bihar Land Registry Process: Stamp Duty, Kewala & SRO Verification",
+    titleHi: "बिहार जमीन रजिस्ट्री प्रक्रिया: स्टांप ड्यूटी, केवाला और निबंधन सत्यापन",
+    description:
+      "Clear explanation of Bihar registry rules, stamp duty assessment against MVR, Kewala requirements, and document verification at the Sub-Registrar Office.",
+    descriptionHi:
+      "बिहार रजिस्ट्री नियमों, MVR के अनुसार स्टांप ड्यूटी आकलन, केवाला आवश्यकताएं और निबंधन कार्यालय सत्यापन की स्पष्ट व्याख्या।",
+    category: "Registry & Stamp Duty",
+    creatorName: "WAVE GLOBAL ACADEMY",
+    isFeatured: true,
+    displayOrder: 1,
+    isActive: true,
+    createdAt: "2026-12-01T00:00:00.000Z",
+  },
+  {
+    id: "fallback-kbkvy8ndixo",
+    youtubeId: "kBKvY8nDIxo",
+    title: "Online Dakhil-Kharij (Mutation) on Bihar Bhumi: Complete Walkthrough",
+    titleHi: "बिहार भूमि पर ऑनलाइन दाखिल-खारिज (म्यूटेशन) आवेदन की पूरी प्रक्रिया",
+    description:
+      "Practical visual walkthrough showing how to submit a Bihar Bhumi Dakhil-Kharij application, upload scanned Kewala PDFs, and monitor Circle Officer approval.",
+    descriptionHi:
+      "बिहार भूमि पोर्टल पर दाखिल-खारिज आवेदन जमा करने, केवाला PDF अपलोड करने और अंचल अधिकारी स्वीकृति देखने की व्यावहारिक प्रक्रिया।",
+    category: "Dakhil-Kharij (Mutation)",
+    creatorName: "Umesh Talks",
+    isFeatured: false,
+    displayOrder: 2,
+    isActive: true,
+    createdAt: "2026-12-01T00:00:00.000Z",
+  },
+  {
+    id: "fallback-m01ozei6ivg",
+    youtubeId: "M01OZeI6iVg",
+    title: "Bihar Jamabandi Panji, Khata & Khesra Verification Online",
+    titleHi: "बिहार जमाबंदी पंजी, खाता और खेसरा ऑनलाइन जांच करने का तरीका",
+    description:
+      "Learn how to look up digitized Register-II (Jamabandi Panji), check balance land area (Rakba), and verify Khata/Khesra records before buying land in Bihar.",
+    descriptionHi:
+      "बिहार में जमीन खरीदने से पहले ऑनलाइन जमाबंदी पंजी (रजिस्टर-II), शेष रकबा और खाता-खेसरा विवरण जांचना सीखें।",
+    category: "Jamabandi Panji",
+    creatorName: "Pura Studies",
+    isFeatured: false,
+    displayOrder: 3,
+    isActive: true,
+    createdAt: "2026-12-01T00:00:00.000Z",
+  },
+];
+
+function YoutubeThumbnail({
+  youtubeId,
+  alt,
+  className = "h-full w-full object-cover",
+}: {
+  youtubeId: string;
+  alt: string;
+  className?: string;
+}) {
+  const candidates = useMemo(
+    () => [
+      `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`,
+      `https://i.ytimg.com/vi/${youtubeId}/mqdefault.jpg`,
+      `https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg`,
+    ],
+    [youtubeId],
+  );
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    setStep(0);
+  }, [youtubeId]);
+
+  if (step >= candidates.length) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#071A33] to-[#155EEF] p-3 text-center text-white">
+        <Video className="h-6 w-6 text-[#EABF58] mb-1" />
+        <span className="text-[10px] font-semibold line-clamp-2 opacity-90">{alt}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={candidates[step]}
+      alt={alt}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setStep((s) => s + 1)}
+      className={className}
+    />
+  );
+}
+
 export function VideoKnowledgeCentre({
   videos,
   lang,
@@ -19,38 +114,38 @@ export function VideoKnowledgeCentre({
   const copy = BLOG_COPY[lang];
   const fontClass = lang === "hi" ? "font-hindi" : "";
 
+  const resolvedVideos = useMemo(
+    () => (videos && videos.length > 0 ? videos : FALLBACK_VERIFIED_VIDEOS),
+    [videos],
+  );
+
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [embedActive, setEmbedActive] = useState(false);
+  const [userClickedSwitch, setUserClickedSwitch] = useState(false);
 
   const filteredVideos = useMemo(() => {
-    if (selectedCategory === "All") return videos;
-    return videos.filter(
+    if (selectedCategory === "All") return resolvedVideos;
+    return resolvedVideos.filter(
       (v) => v.category.toLowerCase() === selectedCategory.toLowerCase(),
     );
-  }, [videos, selectedCategory]);
+  }, [resolvedVideos, selectedCategory]);
 
   const activeVideo = useMemo(() => {
     if (selectedId) {
       const match = filteredVideos.find((v) => v.id === selectedId);
       if (match) return match;
     }
-    return filteredVideos[0] ?? videos[0] ?? null;
-  }, [filteredVideos, selectedId, videos]);
+    return filteredVideos[0] ?? resolvedVideos[0] ?? null;
+  }, [filteredVideos, selectedId, resolvedVideos]);
 
-  useEffect(() => {
-    setEmbedActive(false);
-  }, [activeVideo?.id]);
-
-  // Only show categories that exist OR primary 3 + All so users don't get dead empty clicks, while still keeping admin categories visible when present
   const availableCategories = useMemo(() => {
-    const present = new Set(videos.map((v) => v.category.toLowerCase()));
+    const present = new Set(resolvedVideos.map((v) => v.category.toLowerCase()));
     return VIDEO_CATEGORIES.filter(
       (c) => c === "All" || present.has(c.toLowerCase()),
     );
-  }, [videos]);
+  }, [resolvedVideos]);
 
-  if (!isLoading && videos.length === 0) return null;
+  if (!isLoading && resolvedVideos.length === 0) return null;
 
   const activeTitle = activeVideo
     ? lang === "hi" && activeVideo.titleHi
@@ -62,6 +157,11 @@ export function VideoKnowledgeCentre({
       ? activeVideo.descriptionHi
       : activeVideo.description || ""
     : "";
+
+  const handleSelectVideo = (id: string) => {
+    setSelectedId(id);
+    setUserClickedSwitch(true);
+  };
 
   return (
     <section
@@ -91,6 +191,7 @@ export function VideoKnowledgeCentre({
                 onClick={() => {
                   setSelectedCategory(cat);
                   setSelectedId(null);
+                  setUserClickedSwitch(false);
                 }}
                 className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   active
@@ -105,7 +206,7 @@ export function VideoKnowledgeCentre({
         </div>
       </div>
 
-      {isLoading ? (
+      {isLoading && (!videos || videos.length === 0) ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-8 aspect-video rounded-xl bg-slate-100 animate-pulse" />
           <div className="lg:col-span-4 space-y-3">
@@ -118,42 +219,21 @@ export function VideoKnowledgeCentre({
         activeVideo && (
           <>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Featured Player (Left 8 cols) */}
+              {/* Featured Player (Left 8 cols) — Direct interactive YouTube embed (no autoplay on initial load) */}
               <div className="lg:col-span-8 space-y-4">
                 <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#071A33] shadow-sm">
-                  {embedActive ? (
-                    <iframe
-                      title={activeTitle}
-                      src={`https://www.youtube-nocookie.com/embed/${activeVideo.youtubeId}?rel=0&modestbranding=1`}
-                      className="h-full w-full"
-                      loading="lazy"
-                      allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setEmbedActive(true)}
-                      aria-label={`${copy.videoPlayPrompt}: ${activeTitle}`}
-                      className="group relative block h-full w-full text-left cursor-pointer"
-                    >
-                      <img
-                        src={`https://img.youtube.com/vi/${activeVideo.youtubeId}/hqdefault.jpg`}
-                        alt={activeTitle}
-                        loading="lazy"
-                        className="h-full w-full object-cover opacity-90 group-hover:scale-[1.02] transition-transform duration-300"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#071A33]/85 via-[#071A33]/35 to-transparent" />
-                      <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
-                        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#155EEF] text-white shadow-xl ring-4 ring-white/25 group-hover:scale-105 transition-transform">
-                          <Play className="h-7 w-7 fill-current ml-0.5" />
-                        </span>
-                        <span className="mt-3 rounded-full bg-[#071A33]/80 px-3.5 py-1 text-xs font-medium text-slate-100 backdrop-blur-xs">
-                          {copy.videoPlayPrompt}
-                        </span>
-                      </div>
-                    </button>
-                  )}
+                  <iframe
+                    key={`${activeVideo.youtubeId}-${userClickedSwitch ? "play" : "idle"}`}
+                    title={activeTitle}
+                    src={`https://www.youtube.com/embed/${activeVideo.youtubeId}?rel=0&modestbranding=1&playsinline=1${
+                      userClickedSwitch ? "&autoplay=1" : ""
+                    }`}
+                    className="h-full w-full"
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:p-5">
@@ -165,7 +245,9 @@ export function VideoKnowledgeCentre({
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B]">
                         <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
                         {copy.videoCreatorPrefix}{" "}
-                        <strong className="text-[#0F172A]">{activeVideo.creatorName}</strong>
+                        <strong className="text-[#0F172A]">
+                          {activeVideo.creatorName}
+                        </strong>
                       </span>
                     </div>
                     <h3 className="text-base sm:text-lg font-bold text-[#0F172A]">
@@ -205,15 +287,13 @@ export function VideoKnowledgeCentre({
                 <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
                   {filteredVideos.map((vid) => {
                     const isSelected = vid.id === activeVideo.id;
-                    const vidTitle = lang === "hi" && vid.titleHi ? vid.titleHi : vid.title;
+                    const vidTitle =
+                      lang === "hi" && vid.titleHi ? vid.titleHi : vid.title;
                     return (
                       <button
                         key={vid.id}
                         type="button"
-                        onClick={() => {
-                          setSelectedId(vid.id);
-                          setEmbedActive(true);
-                        }}
+                        onClick={() => handleSelectVideo(vid.id)}
                         className={`w-full flex items-start gap-3 rounded-xl p-2.5 text-left transition-all cursor-pointer border ${
                           isSelected
                             ? "border-[#155EEF] bg-blue-50/70 shadow-xs"
@@ -221,12 +301,7 @@ export function VideoKnowledgeCentre({
                         }`}
                       >
                         <div className="relative w-28 aspect-video rounded-lg overflow-hidden bg-slate-200 shrink-0">
-                          <img
-                            src={`https://img.youtube.com/vi/${vid.youtubeId}/mqdefault.jpg`}
-                            alt={vidTitle}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
+                          <YoutubeThumbnail youtubeId={vid.youtubeId} alt={vidTitle} />
                           <span
                             className={`absolute inset-0 flex items-center justify-center ${
                               isSelected ? "bg-[#155EEF]/35" : "bg-black/20"
@@ -258,7 +333,8 @@ export function VideoKnowledgeCentre({
               <div className="mt-6 pt-6 border-t border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredVideos.map((vid) => {
                   const isSelected = vid.id === activeVideo.id;
-                  const vidTitle = lang === "hi" && vid.titleHi ? vid.titleHi : vid.title;
+                  const vidTitle =
+                    lang === "hi" && vid.titleHi ? vid.titleHi : vid.title;
                   const vidDesc =
                     lang === "hi" && vid.descriptionHi
                       ? vid.descriptionHi
@@ -268,10 +344,7 @@ export function VideoKnowledgeCentre({
                       key={vid.id}
                       whileHover={prefersReduced ? undefined : { y: -2 }}
                       transition={{ duration: 0.16 }}
-                      onClick={() => {
-                        setSelectedId(vid.id);
-                        setEmbedActive(true);
-                      }}
+                      onClick={() => handleSelectVideo(vid.id)}
                       className={`group cursor-pointer rounded-xl border p-3 transition-all ${
                         isSelected
                           ? "border-[#155EEF] bg-blue-50/40"
@@ -279,10 +352,9 @@ export function VideoKnowledgeCentre({
                       }`}
                     >
                       <div className="relative aspect-video rounded-lg overflow-hidden bg-slate-100 mb-3">
-                        <img
-                          src={`https://img.youtube.com/vi/${vid.youtubeId}/hqdefault.jpg`}
+                        <YoutubeThumbnail
+                          youtubeId={vid.youtubeId}
                           alt={vidTitle}
-                          loading="lazy"
                           className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                         />
                         <span className="absolute bottom-2 left-2 rounded bg-[#071A33]/85 px-2 py-0.5 text-[10px] font-semibold text-white">
@@ -298,7 +370,9 @@ export function VideoKnowledgeCentre({
                         {vidTitle}
                       </h4>
                       {vidDesc && (
-                        <p className="mt-1 text-xs text-[#64748B] line-clamp-2">{vidDesc}</p>
+                        <p className="mt-1 text-xs text-[#64748B] line-clamp-2">
+                          {vidDesc}
+                        </p>
                       )}
                       <div className="mt-2 text-[11px] font-medium text-[#64748B]">
                         {copy.videoCreatorPrefix} {vid.creatorName}
@@ -314,4 +388,3 @@ export function VideoKnowledgeCentre({
     </section>
   );
 }
-
