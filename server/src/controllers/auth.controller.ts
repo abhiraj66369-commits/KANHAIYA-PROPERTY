@@ -25,6 +25,16 @@ const cookieOptions = {
   maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
+function buildGoogleCallbackUrl(req: Request): string | undefined {
+  const host = req.get("host");
+  if (!host) return undefined;
+  const protoHeader = req.headers["x-forwarded-proto"];
+  const rawProto = Array.isArray(protoHeader) ? protoHeader[0] : protoHeader;
+  const protocol = rawProto ? rawProto.split(",")[0].trim() : req.protocol;
+  const basePath = req.baseUrl || `/api/${env.API_VERSION}/auth`;
+  return `${protocol}://${host}${basePath}/google/callback`;
+}
+
 export const authController = {
   async register(req: Request, res: Response) {
     const input = registerSchema.parse(req.body);
@@ -112,7 +122,7 @@ export const authController = {
         }
       }
     }
-    const url = authService.getGoogleAuthUrl(mode, candidateOrigin);
+    const url = authService.getGoogleAuthUrl(mode, candidateOrigin, buildGoogleCallbackUrl(req));
     res.redirect(url);
   },
 
@@ -121,6 +131,7 @@ export const authController = {
       code: typeof req.query.code === "string" ? req.query.code : undefined,
       state: typeof req.query.state === "string" ? req.query.state : undefined,
       error: typeof req.query.error === "string" ? req.query.error : undefined,
+      requestCallbackUrl: buildGoogleCallbackUrl(req),
     });
     res.redirect(redirectUrl);
   },

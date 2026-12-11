@@ -29,9 +29,9 @@ const envSchema = z.object({
 
   LAND_RECORDS_MODE: z.enum(["mock", "live"]).default("mock"),
 
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
-  GOOGLE_CALLBACK_URL: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().trim().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
+  GOOGLE_CALLBACK_URL: z.string().trim().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

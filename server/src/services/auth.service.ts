@@ -22,6 +22,7 @@ interface GoogleStatePayload extends OAuthTokenBase {
   purpose: "google_state";
   mode: "login" | "register";
   returnOrigin?: string;
+  callbackUrl?: string;
 }
 
 interface GoogleLoginCodePayload extends OAuthTokenBase {
@@ -93,14 +94,38 @@ async function createLoginSession(
   };
 }
 
-function ensureGoogleOAuthConfig() {
-  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CALLBACK_URL) {
+function isLocalhostUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "::1";
+  } catch {
+    return false;
+  }
+}
+
+function resolveGoogleCallbackUrl(requestCallbackUrl?: string): string {
+  const configured = env.GOOGLE_CALLBACK_URL?.trim().replace(/\/+$/, "");
+  if (
+    configured &&
+    !(env.NODE_ENV === "production" && isLocalhostUrl(configured) && requestCallbackUrl && !isLocalhostUrl(requestCallbackUrl))
+  ) {
+    return configured;
+  }
+  if (requestCallbackUrl) {
+    return requestCallbackUrl.trim().replace(/\/+$/, "");
+  }
+  return configured ?? "";
+}
+
+function ensureGoogleOAuthConfig(requestCallbackUrl?: string) {
+  const callbackUrl = resolveGoogleCallbackUrl(requestCallbackUrl);
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !callbackUrl) {
     throw new AppError("Google sign-in is not configured on the server.", 503);
   }
   return {
     clientId: env.GOOGLE_CLIENT_ID,
     clientSecret: env.GOOGLE_CLIENT_SECRET,
-    callbackUrl: env.GOOGLE_CALLBACK_URL,
+    callbackUrl,
   };
 }
 
@@ -206,8 +231,8 @@ export const authService = {
     return createLoginSession(user, "User login", meta);
   },
 
-  getGoogleAuthUrl(mode: "login" | "register", requestedOrigin?: string) {
-    const { clientId, callbackUrl } = ensureGoogleOAuthConfig();
+  getGoogleAuthUrl(mode: "login" | "register", requestedOrigin?: string, requestCallbackUrl?: string) {
+    const { clientId, callbackUrl } = ensureGoogleOAuthConfig(requestCallbackUrl);
     let safeReturnOrigin: string | undefined;
     if (requestedOrigin && isAllowedOrigin(requestedOrigin)) {
       try {
@@ -218,7 +243,7 @@ export const authService = {
     }
 
     const state = signOAuthToken<GoogleStatePayload>(
-      { purpose: "google_state", mode, returnOrigin: safeReturnOrigin },
+      { purpose: "google_state", mode, returnOrigin: safeReturnOrigin, callbackUrl },
       "10m"
     );
 
@@ -234,14 +259,16 @@ export const authService = {
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   },
 
-  async handleGoogleCallback(params: { code?: string; state?: string; error?: string }) {
+  async handleGoogleCallback(params: { code?: string; state?: string; error?: string; requestCallbackUrl?: string }) {
     let appUrl = env.APP_URL.replace(/\/+$/, "");
 
     let mode: "login" | "register" = "login";
+    let stateCallbackUrl: string | undefined;
     try {
       if (!params.state) throw new Error("Missing OAuth state");
       const decodedState = verifyOAuthToken<GoogleStatePayload>(params.state, "google_state");
       mode = decodedState.mode;
+      stateCallbackUrl = decodedState.callbackUrl;
       if (decodedState.returnOrigin && isAllowedOrigin(decodedState.returnOrigin)) {
         appUrl = decodedState.returnOrigin;
       }
@@ -258,7 +285,7 @@ export const authService = {
     }
 
     try {
-      const { clientId, clientSecret, callbackUrl } = ensureGoogleOAuthConfig();
+      const { clientId, clientSecret, callbackUrl } = ensureGoogleOAuthConfig(stateCallbackUrl ?? params.requestCallbackUrl);
 
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -273,6 +300,8 @@ export const authService = {
       });
 
       if (!tokenResponse.ok) {
+        const errorText = await tokenResponse.text().catch(() => "");
+        console.error("[Google OAuth] Token exchange failed:", tokenResponse.status, { callbackUrl }, errorText);
         return `${appUrl}/${fallbackPath}?error=${encodeURIComponent("Failed to verify Google authorization. Please try again.")}`;
       }
 
