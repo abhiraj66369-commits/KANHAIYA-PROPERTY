@@ -1,0 +1,317 @@
+import { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ExternalLink, Film, Play, UserCheck, Video } from "lucide-react";
+import type { VideoResource } from "../../services/api/blogApi";
+import { BLOG_COPY, VIDEO_CATEGORIES, type BlogLang } from "../../constants/blogI18n";
+
+interface VideoKnowledgeCentreProps {
+  videos: VideoResource[];
+  lang: BlogLang;
+  isLoading?: boolean;
+}
+
+export function VideoKnowledgeCentre({
+  videos,
+  lang,
+  isLoading = false,
+}: VideoKnowledgeCentreProps) {
+  const prefersReduced = useReducedMotion();
+  const copy = BLOG_COPY[lang];
+  const fontClass = lang === "hi" ? "font-hindi" : "";
+
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [embedActive, setEmbedActive] = useState(false);
+
+  const filteredVideos = useMemo(() => {
+    if (selectedCategory === "All") return videos;
+    return videos.filter(
+      (v) => v.category.toLowerCase() === selectedCategory.toLowerCase(),
+    );
+  }, [videos, selectedCategory]);
+
+  const activeVideo = useMemo(() => {
+    if (selectedId) {
+      const match = filteredVideos.find((v) => v.id === selectedId);
+      if (match) return match;
+    }
+    return filteredVideos[0] ?? videos[0] ?? null;
+  }, [filteredVideos, selectedId, videos]);
+
+  useEffect(() => {
+    setEmbedActive(false);
+  }, [activeVideo?.id]);
+
+  // Only show categories that exist OR primary 3 + All so users don't get dead empty clicks, while still keeping admin categories visible when present
+  const availableCategories = useMemo(() => {
+    const present = new Set(videos.map((v) => v.category.toLowerCase()));
+    return VIDEO_CATEGORIES.filter(
+      (c) => c === "All" || present.has(c.toLowerCase()),
+    );
+  }, [videos]);
+
+  if (!isLoading && videos.length === 0) return null;
+
+  const activeTitle = activeVideo
+    ? lang === "hi" && activeVideo.titleHi
+      ? activeVideo.titleHi
+      : activeVideo.title
+    : "";
+  const activeDesc = activeVideo
+    ? lang === "hi" && activeVideo.descriptionHi
+      ? activeVideo.descriptionHi
+      : activeVideo.description || ""
+    : "";
+
+  return (
+    <section
+      id="video-knowledge-centre"
+      className={`rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-8 shadow-sm ${fontClass}`}
+    >
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#155EEF] border border-blue-100">
+            <Video className="h-3.5 w-3.5" />
+            <span>YouTube Knowledge Hub</span>
+          </span>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0B2545] tracking-tight">
+            {copy.videoSectionHeading}
+          </h2>
+          <p className="text-sm text-[#64748B] max-w-2xl">{copy.videoSectionDesc}</p>
+        </div>
+
+        {/* Category filter pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {availableCategories.map((cat) => {
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  setSelectedId(null);
+                }}
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#0B2545] text-white"
+                    : "bg-[#F8FAFC] text-[#64748B] border border-[#E2E8F0] hover:text-[#0F172A] hover:border-slate-300"
+                }`}
+              >
+                {cat === "All" ? (lang === "hi" ? "सभी वीडियो" : "All Videos") : cat}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8 aspect-video rounded-xl bg-slate-100 animate-pulse" />
+          <div className="lg:col-span-4 space-y-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-24 rounded-xl bg-slate-100 animate-pulse" />
+            ))}
+          </div>
+        </div>
+      ) : (
+        activeVideo && (
+          <>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Featured Player (Left 8 cols) */}
+              <div className="lg:col-span-8 space-y-4">
+                <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#071A33] shadow-sm">
+                  {embedActive ? (
+                    <iframe
+                      title={activeTitle}
+                      src={`https://www.youtube-nocookie.com/embed/${activeVideo.youtubeId}?rel=0&modestbranding=1`}
+                      className="h-full w-full"
+                      loading="lazy"
+                      allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setEmbedActive(true)}
+                      aria-label={`${copy.videoPlayPrompt}: ${activeTitle}`}
+                      className="group relative block h-full w-full text-left cursor-pointer"
+                    >
+                      <img
+                        src={`https://img.youtube.com/vi/${activeVideo.youtubeId}/hqdefault.jpg`}
+                        alt={activeTitle}
+                        loading="lazy"
+                        className="h-full w-full object-cover opacity-90 group-hover:scale-[1.02] transition-transform duration-300"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#071A33]/85 via-[#071A33]/35 to-transparent" />
+                      <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#155EEF] text-white shadow-xl ring-4 ring-white/25 group-hover:scale-105 transition-transform">
+                          <Play className="h-7 w-7 fill-current ml-0.5" />
+                        </span>
+                        <span className="mt-3 rounded-full bg-[#071A33]/80 px-3.5 py-1 text-xs font-medium text-slate-100 backdrop-blur-xs">
+                          {copy.videoPlayPrompt}
+                        </span>
+                      </div>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:p-5">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-[#155EEF] border border-blue-100">
+                        {activeVideo.category}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B]">
+                        <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+                        {copy.videoCreatorPrefix}{" "}
+                        <strong className="text-[#0F172A]">{activeVideo.creatorName}</strong>
+                      </span>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-bold text-[#0F172A]">
+                      {activeTitle}
+                    </h3>
+                    {activeDesc && (
+                      <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
+                        {activeDesc}
+                      </p>
+                    )}
+                  </div>
+
+                  <a
+                    href={`https://www.youtube.com/watch?v=${activeVideo.youtubeId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-bold text-[#0B2545] hover:border-[#155EEF] hover:text-[#155EEF] transition-colors shrink-0"
+                  >
+                    <span>{copy.videoWatchBtn}</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Scrollable Playlist (Right 4 cols) */}
+              <div className="lg:col-span-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                <div className="flex items-center justify-between px-1 pb-2.5 mb-2 border-b border-[#E2E8F0]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0B2545]">
+                    <Film className="h-3.5 w-3.5 text-[#155EEF]" />
+                    {copy.videoPlaylistTitle}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#64748B]">
+                    {filteredVideos.length}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                  {filteredVideos.map((vid) => {
+                    const isSelected = vid.id === activeVideo.id;
+                    const vidTitle = lang === "hi" && vid.titleHi ? vid.titleHi : vid.title;
+                    return (
+                      <button
+                        key={vid.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(vid.id);
+                          setEmbedActive(true);
+                        }}
+                        className={`w-full flex items-start gap-3 rounded-xl p-2.5 text-left transition-all cursor-pointer border ${
+                          isSelected
+                            ? "border-[#155EEF] bg-blue-50/70 shadow-xs"
+                            : "border-transparent bg-white hover:border-[#E2E8F0] hover:shadow-xs"
+                        }`}
+                      >
+                        <div className="relative w-28 aspect-video rounded-lg overflow-hidden bg-slate-200 shrink-0">
+                          <img
+                            src={`https://img.youtube.com/vi/${vid.youtubeId}/mqdefault.jpg`}
+                            alt={vidTitle}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                          <span
+                            className={`absolute inset-0 flex items-center justify-center ${
+                              isSelected ? "bg-[#155EEF]/35" : "bg-black/20"
+                            }`}
+                          >
+                            <Play className="h-5 w-5 text-white fill-current drop-shadow" />
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="text-[10px] font-bold uppercase tracking-wide text-[#155EEF]">
+                            {vid.category}
+                          </div>
+                          <div className="text-xs font-bold text-[#0F172A] line-clamp-2 leading-snug">
+                            {vidTitle}
+                          </div>
+                          <div className="text-[11px] text-[#64748B] truncate">
+                            {vid.creatorName}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Responsive Video Cards Grid below */}
+            {filteredVideos.length > 1 && (
+              <div className="mt-6 pt-6 border-t border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredVideos.map((vid) => {
+                  const isSelected = vid.id === activeVideo.id;
+                  const vidTitle = lang === "hi" && vid.titleHi ? vid.titleHi : vid.title;
+                  const vidDesc =
+                    lang === "hi" && vid.descriptionHi
+                      ? vid.descriptionHi
+                      : vid.description || "";
+                  return (
+                    <motion.div
+                      key={vid.id}
+                      whileHover={prefersReduced ? undefined : { y: -2 }}
+                      transition={{ duration: 0.16 }}
+                      onClick={() => {
+                        setSelectedId(vid.id);
+                        setEmbedActive(true);
+                      }}
+                      className={`group cursor-pointer rounded-xl border p-3 transition-all ${
+                        isSelected
+                          ? "border-[#155EEF] bg-blue-50/40"
+                          : "border-[#E2E8F0] bg-white hover:border-slate-300 hover:shadow-xs"
+                      }`}
+                    >
+                      <div className="relative aspect-video rounded-lg overflow-hidden bg-slate-100 mb-3">
+                        <img
+                          src={`https://img.youtube.com/vi/${vid.youtubeId}/hqdefault.jpg`}
+                          alt={vidTitle}
+                          loading="lazy"
+                          className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                        <span className="absolute bottom-2 left-2 rounded bg-[#071A33]/85 px-2 py-0.5 text-[10px] font-semibold text-white">
+                          {vid.category}
+                        </span>
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/15 group-hover:bg-black/25 transition-colors">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#155EEF] shadow">
+                            <Play className="h-4 w-4 fill-current ml-0.5" />
+                          </span>
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-bold text-[#0F172A] line-clamp-2 group-hover:text-[#155EEF] transition-colors">
+                        {vidTitle}
+                      </h4>
+                      {vidDesc && (
+                        <p className="mt-1 text-xs text-[#64748B] line-clamp-2">{vidDesc}</p>
+                      )}
+                      <div className="mt-2 text-[11px] font-medium text-[#64748B]">
+                        {copy.videoCreatorPrefix} {vid.creatorName}
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )
+      )}
+    </section>
+  );
+}
+

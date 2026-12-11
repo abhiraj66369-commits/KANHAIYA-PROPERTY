@@ -407,26 +407,80 @@ model SupportTicket {
   @@map("support_tickets")
 }
 
+enum BlogPostStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+}
+
 model BlogPost {
-  id        String   @id @default(uuid())
-  authorId  String
-  author    User     @relation(fields: [authorId], references: [id])
-  title     String
-  slug      String   @unique
-  content   String
-  category  String?
-  tags      String[]
-  coverImageUrl String?
-  views     Int      @default(0)
-  likes     Int      @default(0)
-  publishedAt DateTime?
+  id               String         @id @default(uuid())
+  authorId         String
+  author           User           @relation(fields: [authorId], references: [id])
+  title            String
+  titleHi          String?
+  slug             String         @unique
+  excerpt          String?
+  excerptHi        String?
+  content          String
+  contentHi        String?
+  seoTitle         String?
+  seoTitleHi       String?
+  seoDescription   String?
+  seoDescriptionHi String?
+  category         String?
+  tags             String[]
+  districts        String[]       @default([])
+  coverImageUrl    String?
+  coverAlt         String?
+  coverAltHi       String?
+  readingTimeEn    Int            @default(6)
+  readingTimeHi    Int            @default(7)
+  views            Int            @default(0)
+  likes            Int            @default(0)
+  isFeatured       Boolean        @default(false)
+  status           BlogPostStatus @default(PUBLISHED)
+  displayOrder     Int            @default(0)
+  lastReviewedAt   DateTime?
+  publishedAt      DateTime?
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
   @@index([slug])
+  @@index([status, isFeatured])
   @@map("blog_posts")
+}
+
+model VideoResource {
+  id            String   @id @default(uuid())
+  title         String
+  titleHi       String?
+  description   String?
+  descriptionHi String?
+  youtubeId     String
+  creatorName   String
+  category      String
+  isFeatured    Boolean  @default(false)
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category, isActive])
+  @@map("video_resources")
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  language  String   @default("en")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("newsletter_subscribers")
 }
 
 // ---------------------------------------------------------

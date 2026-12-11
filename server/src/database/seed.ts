@@ -1,5 +1,12 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, BlogPostStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { BLOG_SEED_PART_1, type BilingualBlogSeed } from "./blogSeedPart1.js";
+import { BLOG_SEED_PART_2 } from "./blogSeedPart2.js";
+
+function estimateReadingMinutes(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(3, Math.ceil(words / 190));
+}
 
 const prisma = new PrismaClient();
 
@@ -141,120 +148,149 @@ async function main() {
     skipDuplicates: true,
   });
 
-  console.log("Seeding sample blog posts...");
-  const blogPosts = [
-    {
-      title: "Understanding Stamp Duty & Registration Fees in Bihar",
-      slug: "understanding-stamp-duty-in-bihar",
-      category: "Guides",
-      coverImageUrl: "/images/blog/stamp-duty.svg",
-      tags: ["stamp-duty", "guide", "registration", "bihar"],
-      content:
-        "Stamp duty is a mandatory legal tax paid during property purchase and registry in Bihar.\n\n" +
-        "How Stamp Duty & Registration Charges Work:\n" +
-        "• Standard Stamp Duty is calculated on the Minimum Value Register (MVR / Circle Rate) or the actual Sale Deed consideration amount — whichever is higher.\n" +
-        "• On the KANHAIYA portal, you can estimate 7% stamp duty and 1% registration charge instantly using the Rate Calculator before booking an office appointment.\n" +
-        "• Note: Bihar Government also provides stamp duty rebates when property is registered in the name of a female buyer or joint female ownership (subject to current Bihar Registration Department notifications).\n\n" +
-        "Tip: Always compute your estimated MVR value, keep e-challan/payment receipts ready, and verify your Khata/Khesra numbers before visiting the Sub-Registrar office.",
-    },
-    {
-      title: "Dakhil-Kharij (Mutation) in Bihar: Complete Step-by-Step Guide",
-      slug: "dakhil-kharij-mutation-guide-bihar",
-      category: "Land Records",
-      coverImageUrl: "/images/blog/dakhil-kharij.svg",
-      tags: ["dakhil-kharij", "mutation", "biharbhumi"],
-      content:
-        "Registering a Sale Deed (Kewala) at the registry office is only the first step — updating your name in the government revenue register (Register-II / Jamabandi) via Dakhil-Kharij (Mutation) is equally crucial.\n\n" +
-        "Why Mutation Matters:\n" +
-        "• Without Dakhil-Kharij, the seller's name remains in the Jamabandi register and you cannot pay Bhu-Lagan or obtain a Land Possession Certificate (LPC).\n\n" +
-        "Step-by-Step Process on Bihar Bhumi:\n" +
-        "1. Keep scanned images of your registered Kewala (Sale Deed), previous Jamabandi/Lagan receipt, and Aadhaar ready.\n" +
-        "2. Apply online via the Bihar Bhumi portal (or Suo-Motu mutation linked with registration).\n" +
-        "3. Track Halka Karamchari & Circle Officer (CO) verification status online.\n" +
-        "4. Once approved, download your Correction Slip (शुद्धि पत्र) and verify your updated Jamabandi online.",
-    },
-    {
-      title: "Khata, Khasra (Khesra) & Jamabandi Explained Clearly",
-      slug: "khata-khasra-jamabandi-explained",
-      category: "Property Laws",
-      coverImageUrl: "/images/blog/khata-khesra.svg",
-      tags: ["khata", "khasra", "jamabandi", "ror"],
-      content:
-        "If you are buying or registering land in Bihar, understanding revenue terms prevents costly disputes:\n\n" +
-        "• Khata Number (Account Number): Identifies the overall landholding account of a family/raiyat in a Mauza (revenue village).\n" +
-        "• Khasra / Khesra Number (Plot Number): Unique survey number assigned to an individual plot/parcel of land inside a village map (Bhu-Naksha).\n" +
-        "• Jamabandi / Register-II: The active government record maintained at the Anchal office showing current owner share, area, and annual Bhu-Lagan rent.\n" +
-        "• Rakba & Chauhaddi: Exact land area (Decimal / Katha / Sq.Ft) and four-sided boundaries (North, South, East, West).\n\n" +
-        "Always cross-verify Khata, Khesra, and Jamabandi details on Bihar Bhumi before signing any agreement.",
-    },
-    {
-      title: "How Circle Rate & MVR Are Calculated Before Property Registry",
-      slug: "circle-rate-mvr-calculation-bihar",
-      category: "Updates",
-      coverImageUrl: "/images/blog/circle-rate.svg",
-      tags: ["circle-rate", "mvr", "valuation"],
-      content:
-        "Minimum Value Register (MVR), commonly called Circle Rate, is the government-fixed minimum benchmark price per decimal or square foot for land and built-up properties.\n\n" +
-        "Factors That Affect MVR in Bihar:\n" +
-        "1. District, Anchal, and Mauza location (Urban Municipal vs Semi-Urban vs Rural).\n" +
-        "2. Road classification (Main Road / NH / SH vs Branch Road vs Internal Lane).\n" +
-        "3. Land category (Residential, Commercial, Agricultural, or Industrial).\n\n" +
-        "Use the KANHAIYA Rate Calculator to get a transparent estimate of assessed property value, stamp duty, and registration fee before submitting your application.",
-    },
-    {
-      title: "8 Essential Documents Checklist Before Buying Land in Bihar",
-      slug: "essential-documents-before-buying-land-bihar",
-      category: "Tips & Tricks",
-      coverImageUrl: "/images/blog/buying-checklist.svg",
-      tags: ["checklist", "documents", "due-diligence"],
-      content:
-        "Before paying any advance or registering a property, verify these essential documents:\n\n" +
-        "1. Previous Registered Sale Deed (Chain of Title for at least 12–30 years).\n" +
-        "2. Latest Jamabandi Panji (Register-II) in the seller's name.\n" +
-        "3. Up-to-date Bhu-Lagan (Land Revenue) Receipt.\n" +
-        "4. Non-Encumbrance / Mortgage Check (Verify the land isn't mortgaged to a bank).\n" +
-        "5. Bhu-Naksha (Cadastral Map) matching plot boundaries and measurements.\n" +
-        "6. Seller & Buyer Aadhaar, PAN, and clear recent passport photographs.\n\n" +
-        "On KANHAIYA, you can upload clear JPG/PNG/WEBP images of your documents directly to Cloudinary for fast Admin verification.",
-    },
-    {
-      title: "Parimarjan Plus: How to Fix Name, Khata or Area Errors Online",
-      slug: "parimarjan-plus-land-record-correction-guide",
-      category: "News",
-      coverImageUrl: "/images/blog/parimarjan.svg",
-      tags: ["parimarjan", "correction", "biharbhumi"],
-      content:
-        "Found a spelling mistake in your Jamabandi name, missing Khesra number, or incorrect land area on Bihar Bhumi?\n\n" +
-        "The Bihar Revenue & Land Reforms Department provides Parimarjan Plus for online rectification of digitized Register-II records:\n" +
-        "• Missing Jamabandi digitization.\n" +
-        "• Spelling or father's name corrections.\n" +
-        "• Khata, Khesra, Rakba, or Lagan entry corrections.\n\n" +
-        "You can visit our Land Records page for the direct official Parimarjan Plus portal and status-tracking links.",
-    },
+  console.log("Seeding 20 bilingual Bihar property Knowledge Centre articles...");
+  const allBilingualPosts: BilingualBlogSeed[] = [
+    ...BLOG_SEED_PART_1,
+    ...BLOG_SEED_PART_2,
   ];
+  const now = new Date();
 
-  for (const post of blogPosts) {
+  for (const post of allBilingualPosts) {
+    const readingTimeEn = estimateReadingMinutes(post.content);
+    const readingTimeHi = estimateReadingMinutes(post.contentHi);
+    const existing = await prisma.blogPost.findUnique({
+      where: { slug: post.slug },
+      select: { id: true, publishedAt: true },
+    });
+
     await prisma.blogPost.upsert({
       where: { slug: post.slug },
       update: {
         title: post.title,
+        titleHi: post.titleHi,
+        excerpt: post.excerpt,
+        excerptHi: post.excerptHi,
         content: post.content,
-        category: post.category,
+        contentHi: post.contentHi,
+        seoTitle: post.seoTitle,
+        seoTitleHi: post.seoTitleHi,
+        seoDescription: post.seoDescription,
+        seoDescriptionHi: post.seoDescriptionHi,
         coverImageUrl: post.coverImageUrl,
+        coverAlt: post.coverAlt,
+        coverAltHi: post.coverAltHi,
+        category: post.category,
         tags: post.tags,
-        publishedAt: new Date(),
+        districts: post.districts,
+        readingTimeEn,
+        readingTimeHi,
+        isFeatured: post.isFeatured,
+        displayOrder: post.displayOrder,
+        status: BlogPostStatus.PUBLISHED,
+        publishedAt: existing?.publishedAt ?? now,
+        lastReviewedAt: now,
       },
       create: {
         authorId: admin.id,
-        title: post.title,
         slug: post.slug,
+        title: post.title,
+        titleHi: post.titleHi,
+        excerpt: post.excerpt,
+        excerptHi: post.excerptHi,
         content: post.content,
-        category: post.category,
+        contentHi: post.contentHi,
+        seoTitle: post.seoTitle,
+        seoTitleHi: post.seoTitleHi,
+        seoDescription: post.seoDescription,
+        seoDescriptionHi: post.seoDescriptionHi,
         coverImageUrl: post.coverImageUrl,
+        coverAlt: post.coverAlt,
+        coverAltHi: post.coverAltHi,
+        category: post.category,
         tags: post.tags,
-        publishedAt: new Date(),
+        districts: post.districts,
+        readingTimeEn,
+        readingTimeHi,
+        isFeatured: post.isFeatured,
+        displayOrder: post.displayOrder,
+        status: BlogPostStatus.PUBLISHED,
+        publishedAt: now,
+        lastReviewedAt: now,
       },
     });
+  }
+
+  console.log("Seeding verified YouTube Video Knowledge Centre resources...");
+  const videoResources = [
+    {
+      youtubeId: "Nv-g26BbiGk",
+      title: "Bihar Land Registry Process: Stamp Duty, Kewala & SRO Verification",
+      titleHi: "बिहार जमीन रजिस्ट्री प्रक्रिया: स्टांप ड्यूटी, केवाला और निबंधन सत्यापन",
+      description:
+        "Clear explanation of Bihar registry rules, stamp duty assessment against MVR, Kewala requirements, and document verification at the Sub-Registrar Office.",
+      descriptionHi:
+        "बिहार रजिस्ट्री नियमों, MVR के अनुसार स्टांप ड्यूटी आकलन, केवाला आवश्यकताएं और निबंधन कार्यालय सत्यापन की स्पष्ट व्याख्या।",
+      category: "Registry & Stamp Duty",
+      creatorName: "WAVE GLOBAL ACADEMY",
+      isFeatured: true,
+      displayOrder: 1,
+    },
+    {
+      youtubeId: "kBKvY8nDIxo",
+      title: "Online Dakhil-Kharij (Mutation) on Bihar Bhumi: Complete Walkthrough",
+      titleHi: "बिहार भूमि पर ऑनलाइन दाखिल-खारिज (म्यूटेशन) आवेदन की पूरी प्रक्रिया",
+      description:
+        "Practical visual walkthrough showing how to submit a Bihar Bhumi Dakhil-Kharij application, upload scanned Kewala PDFs, and monitor Circle Officer approval.",
+      descriptionHi:
+        "बिहार भूमि पोर्टल पर दाखिल-खारिज आवेदन जमा करने, केवाला PDF अपलोड करने और अंचल अधिकारी स्वीकृति देखने की व्यावहारिक प्रक्रिया।",
+      category: "Dakhil-Kharij (Mutation)",
+      creatorName: "Umesh Talks",
+      isFeatured: false,
+      displayOrder: 2,
+    },
+    {
+      youtubeId: "M01OZeI6iVg",
+      title: "Bihar Jamabandi Panji, Khata & Khesra Verification Online",
+      titleHi: "बिहार जमाबंदी पंजी, खाता और खेसरा ऑनलाइन जांच करने का तरीका",
+      description:
+        "Learn how to look up digitized Register-II (Jamabandi Panji), check balance land area (Rakba), and verify Khata/Khesra records before buying land in Bihar.",
+      descriptionHi:
+        "बिहार में जमीन खरीदने से पहले ऑनलाइन जमाबंदी पंजी (रजिस्टर-II), शेष रकबा और खाता-खेसरा विवरण जांचना सीखें।",
+      category: "Jamabandi Panji",
+      creatorName: "Pura Studies",
+      isFeatured: false,
+      displayOrder: 3,
+    },
+  ];
+
+  for (const video of videoResources) {
+    const existingVideo = await prisma.videoResource.findFirst({
+      where: { youtubeId: video.youtubeId },
+      select: { id: true },
+    });
+    if (existingVideo) {
+      await prisma.videoResource.update({
+        where: { id: existingVideo.id },
+        data: {
+          title: video.title,
+          titleHi: video.titleHi,
+          description: video.description,
+          descriptionHi: video.descriptionHi,
+          category: video.category,
+          creatorName: video.creatorName,
+          isFeatured: video.isFeatured,
+          displayOrder: video.displayOrder,
+          isActive: true,
+        },
+      });
+    } else {
+      await prisma.videoResource.create({
+        data: {
+          ...video,
+          isActive: true,
+        },
+      });
+    }
   }
 
   console.log(`Seed complete. Admin: ${admin.email} / Admin@123 (demo only)`);

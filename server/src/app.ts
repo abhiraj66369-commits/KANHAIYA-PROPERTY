@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import { randomUUID } from "crypto";
 import { env } from "./config/env.js";
 import { corsOptions } from "./config/cors.js";
+import { prisma } from "./config/prisma.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import { apiRouter } from "./routes/index.js";
 
@@ -36,6 +37,31 @@ export function createApp() {
   );
 
   app.get("/health", (_req, res) => res.json({ status: "ok", uptime: process.uptime() }));
+
+  app.get("/sitemap.xml", async (_req, res) => {
+    const base = env.APP_URL.replace(/\/+$/, "");
+    const staticPaths = ["/", "/blog", "/land-records", "/rate-calculator", "/e-services", "/contact"];
+    const posts = await prisma.blogPost.findMany({
+      where: { deletedAt: null, status: "PUBLISHED", publishedAt: { not: null } },
+      select: { slug: true, updatedAt: true },
+    });
+
+    const urls = [
+      ...staticPaths.map(
+        (p) =>
+          `<url><loc>${base}${p}</loc><changefreq>weekly</changefreq><priority>${p === "/" || p === "/blog" ? "0.9" : "0.7"}</priority></url>`
+      ),
+      ...posts.map(
+        (p) =>
+          `<url><loc>${base}/blog/${p.slug}</loc><lastmod>${p.updatedAt.toISOString()}</lastmod><xhtml:link rel="alternate" hreflang="en" href="${base}/blog/${p.slug}?lang=en"/><xhtml:link rel="alternate" hreflang="hi" href="${base}/blog/${p.slug}?lang=hi"/><changefreq>monthly</changefreq><priority>0.8</priority></url>`
+      ),
+    ];
+
+    res.setHeader("Content-Type", "application/xml; charset=utf-8");
+    res.send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>`
+    );
+  });
 
   app.use(`/api/${env.API_VERSION}`, apiRouter);
 

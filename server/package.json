@@ -6,7 +6,7 @@
   "main": "dist/server/src/server.js",
   "scripts": {
     "dev": "dotenv -e .env -- tsx watch src/server.ts",
-    "build": "tsc -b",
+    "build": "prisma generate --schema=../database/prisma/schema.prisma && tsc -b",
     "start": "node dist/server/src/server.js",
     "db:generate": "dotenv -e .env -- prisma generate --schema=../database/prisma/schema.prisma",
     "db:migrate": "dotenv -e .env -- prisma db push --schema=../database/prisma/schema.prisma",
