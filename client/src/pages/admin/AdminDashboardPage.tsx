@@ -16,8 +16,10 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  ClipboardList,
   Clock,
   FileCheck2,
+  MessageSquare,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -62,7 +64,7 @@ export function AdminDashboardPage() {
       <AdminTopbar title="Admin Dashboard" />
       <div className="space-y-6 p-6 lg:p-8">
         {/* KPI Row */}
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <Kpi
             icon={Building2}
             label="Total Properties"
@@ -76,6 +78,17 @@ export function AdminDashboardPage() {
             value={data?.pendingApprovals}
             color="bg-amber-500 text-white"
             bg="bg-amber-50/70 border-amber-100"
+          />
+          <Kpi
+            icon={ClipboardList}
+            label="Service Enquiries"
+            value={
+              data?.totalEnquiries !== undefined
+                ? `${data.newEnquiries ?? 0} new / ${data.totalEnquiries}`
+                : undefined
+            }
+            color="bg-rose-600 text-white"
+            bg="bg-rose-50/70 border-rose-100"
           />
           <Kpi
             icon={FileCheck2}
@@ -98,6 +111,53 @@ export function AdminDashboardPage() {
             color="bg-purple-600 text-white"
             bg="bg-purple-50/70 border-purple-100"
           />
+        </div>
+
+        {/* Live Client Service Enquiries Queue (Connected to Home + Client Dashboard) */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold text-slate-900 flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-primary-600" />
+                Recent Client Service Enquiries (Home + Dashboard)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Real-time requests across Buying, Selling, Construction, Amin Survey, Documentation &amp; Districts
+              </p>
+            </div>
+            <Link
+              to="/admin/enquiries"
+              className="rounded-xl bg-primary-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-primary-700"
+            >
+              Manage All Enquiries &amp; Services ({data?.activeServicesCount ?? 14}) →
+            </Link>
+          </div>
+          {!data?.recentEnquiries || data.recentEnquiries.length === 0 ? (
+            <p className="text-xs text-slate-500 py-4">No client service enquiries yet.</p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {data.recentEnquiries.map((eq) => (
+                <div key={eq.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-slate-900 truncate">{eq.fullName}</span>
+                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                      {eq.status}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-600">
+                    {eq.serviceCategory || eq.enquiryType} · <strong>{eq.district}</strong>
+                  </div>
+                  <p className="text-xs text-slate-500 line-clamp-2">{eq.requirementText}</p>
+                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>{eq.mobile}</span>
+                    <Link to="/admin/enquiries" className="font-semibold text-primary-600 hover:underline">
+                      Reply / Update →
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Charts Row */}

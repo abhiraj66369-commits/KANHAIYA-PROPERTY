@@ -2,7 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "../config/prisma.js";
-import { requireAuth } from "../middlewares/requireAuth.js";
+import { attachUserIfPresent, requireAuth } from "../middlewares/requireAuth.js";
 import { requirePermission } from "../middlewares/rbac.js";
 import { AppError } from "../middlewares/errorHandler.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -141,6 +141,7 @@ landingRouter.get(
 
 landingRouter.post(
   "/enquiries",
+  attachUserIfPresent,
   enquiryRateLimiter,
   asyncHandler(async (req, res) => {
     const input = createEnquirySchema.parse(req.body);
@@ -149,8 +150,23 @@ landingRouter.post(
       return sendSuccess(res, { id: "accepted" }, "Enquiry received", 201);
     }
 
+    let resolvedUserId = req.user?.userId ?? null;
+    if (!resolvedUserId && (input.email || input.mobile)) {
+      const matchedUser = await prisma.user.findFirst({
+        where: {
+          OR: [
+            ...(input.email ? [{ email: input.email }] : []),
+            ...(input.mobile ? [{ phone: input.mobile }] : []),
+          ],
+        },
+        select: { id: true },
+      });
+      if (matchedUser) resolvedUserId = matchedUser.id;
+    }
+
     const enquiry = await prisma.propertyEnquiry.create({
       data: {
+        userId: resolvedUserId,
         enquiryType: input.enquiryType,
         fullName: sanitizePlainText(input.fullName),
         mobile: input.mobile,
@@ -181,9 +197,22 @@ landingRouter.post(
         enquiryType: true,
         status: true,
         district: true,
+        serviceCategory: true,
         createdAt: true,
       },
     });
+
+    if (resolvedUserId) {
+      await prisma.activityLog.create({
+        data: {
+          userId: resolvedUserId,
+          module: "PROPERTY_ENQUIRY",
+          action: `Submitted ${input.serviceCategory || input.enquiryType} request (${input.district})`,
+          ipAddress: req.ip ?? null,
+          requestId: String(req.headers["x-request-id"] || enquiry.id),
+        },
+      });
+    }
 
     sendSuccess(
       res,
@@ -191,6 +220,36 @@ landingRouter.post(
       "Thank you. Your property enquiry has been recorded and our team will reach out via your preferred contact method.",
       201,
     );
+  }),
+);
+
+// Authenticated Client: Get complete personal service enquiry & activity history
+landingRouter.get(
+  "/enquiries/mine",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.userId },
+      select: { id: true, email: true, phone: true },
+    });
+    if (!user) throw new AppError("User not found", 404);
+
+    const normalizedPhone = user.phone
+      ? user.phone.replace(/[\s-]/g, "").replace(/^(\+91|91)/, "")
+      : null;
+
+    const enquiries = await prisma.propertyEnquiry.findMany({
+      where: {
+        OR: [
+          { userId: user.id },
+          ...(user.email ? [{ email: { equals: user.email, mode: "insensitive" as const } }] : []),
+          ...(normalizedPhone ? [{ mobile: normalizedPhone }] : []),
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    sendSuccess(res, enquiries, "Your service enquiry history fetched");
   }),
 );
 
@@ -287,6 +346,45 @@ landingRouter.patch(
           : {}),
       },
     });
+
+    // Notify client if enquiry is linked to a user (or matches email/phone)
+    let targetUserId = existing.userId;
+    if (!targetUserId && (existing.email || existing.mobile)) {
+      const matched = await prisma.user.findFirst({
+        where: {
+          OR: [
+            ...(existing.email ? [{ email: existing.email }] : []),
+            ...(existing.mobile ? [{ phone: existing.mobile }] : []),
+          ],
+        },
+        select: { id: true },
+      });
+      if (matched) targetUserId = matched.id;
+    }
+
+    if (targetUserId) {
+      await prisma.notification.create({
+        data: {
+          userId: targetUserId,
+          channel: "IN_APP",
+          title: `Service Enquiry Update: ${updated.status.replace(/_/g, " ")}`,
+          message: updated.adminNotes
+            ? `${updated.serviceCategory || updated.enquiryType} (${updated.district}): ${updated.adminNotes}`
+            : `Your ${updated.serviceCategory || updated.enquiryType} enquiry status changed to ${updated.status.replace(/_/g, " ")}.`,
+        },
+      });
+    }
+
+    await prisma.auditLog.create({
+      data: {
+        userId: req.user!.userId,
+        action: `Enquiry (${updated.district} · ${updated.fullName}) updated to ${updated.status}`,
+        entityType: "PropertyEnquiry",
+        entityId: updated.id,
+        requestId: String(req.headers["x-request-id"] || updated.id),
+      },
+    });
+
     sendSuccess(res, updated, "Enquiry updated");
   }),
 );

@@ -1,5 +1,6 @@
 import { apiClient } from "./apiClient";
 import type { ApiResponse } from "@shared/types/api";
+import type { PropertyEnquiryRecord } from "./landingApi";
 
 export interface AdminDocumentRow {
   id: string;
@@ -27,6 +28,10 @@ export interface AdminDashboardData {
   totalDocuments?: number;
   pendingDocuments?: number;
   verifiedDocuments?: number;
+  totalEnquiries?: number;
+  newEnquiries?: number;
+  recentEnquiries?: PropertyEnquiryRecord[];
+  activeServicesCount?: number;
   revenueThisMonth: number;
   recentApplications: {
     id: string;

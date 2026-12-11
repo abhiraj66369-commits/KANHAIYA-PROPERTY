@@ -11,6 +11,10 @@ export const adminService = {
       totalDocuments,
       pendingDocuments,
       verifiedDocuments,
+      totalEnquiries,
+      newEnquiries,
+      recentEnquiries,
+      activeServicesCount,
     ] = await Promise.all([
       prisma.property.count(),
       prisma.application.count({ where: { status: { in: ["SUBMITTED", "DOCUMENT_VERIFICATION", "UNDER_REVIEW"] } } }),
@@ -27,6 +31,10 @@ export const adminService = {
       prisma.document.count({ where: { deletedAt: null } }),
       prisma.document.count({ where: { deletedAt: null, status: "PENDING" } }),
       prisma.document.count({ where: { deletedAt: null, status: "VERIFIED" } }),
+      prisma.propertyEnquiry.count(),
+      prisma.propertyEnquiry.count({ where: { status: "NEW" } }),
+      prisma.propertyEnquiry.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
+      prisma.serviceOffering.count({ where: { isActive: true } }),
     ]);
 
     const revenueAgg = await prisma.payment.aggregate({
@@ -41,6 +49,10 @@ export const adminService = {
       totalDocuments,
       pendingDocuments,
       verifiedDocuments,
+      totalEnquiries,
+      newEnquiries,
+      recentEnquiries,
+      activeServicesCount,
       revenueThisMonth: revenueAgg._sum.totalAmount ?? 0,
       recentApplications,
       statusCounts: statusCounts.map((s: { status: string; _count: number }) => ({ status: s.status, count: s._count })),

@@ -53,6 +53,7 @@ export function AdminEnquiriesCmsPage() {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [searchFilter, setSearchFilter] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
 
   // Notice quick create
   const [noticeForm, setNoticeForm] = useState({
@@ -113,6 +114,12 @@ export function AdminEnquiriesCmsPage() {
   ) => {
     await landingApi.updateEnquiry(item.id, { status, adminNotes });
     setFeedback(`Updated enquiry from ${item.fullName} to ${status}.`);
+    invalidate();
+  };
+
+  const handleToggleServiceActive = async (svc: ServiceOffering) => {
+    await landingApi.updateService(svc.id, { isActive: !svc.isActive });
+    setFeedback(`Service "${svc.title}" is now ${!svc.isActive ? "Active" : "Hidden"}.`);
     invalidate();
   };
 
@@ -318,6 +325,34 @@ export function AdminEnquiriesCmsPage() {
                         <p className="text-xs sm:text-sm text-[#334155] rounded-xl bg-[#F8FAFC] p-3 border border-[#E2E8F0]">
                           {eq.requirementText}
                         </p>
+
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                          <input
+                            type="text"
+                            value={noteDrafts[eq.id] ?? eq.adminNotes ?? ""}
+                            onChange={(e) =>
+                              setNoteDrafts((prev) => ({
+                                ...prev,
+                                [eq.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Write Admin response remark visible to client on /dashboard..."
+                            className="flex-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs focus:border-[#2563EB] focus:bg-white focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateEnquiry(
+                                eq,
+                                eq.status,
+                                noteDrafts[eq.id] ?? eq.adminNotes ?? "",
+                              )
+                            }
+                            className="rounded-lg bg-[#2563EB] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1E40AF] cursor-pointer shrink-0"
+                          >
+                            Send Reply &amp; Notify Client
+                          </button>
+                        </div>
                       </div>
                     ))
                   )}
@@ -327,43 +362,76 @@ export function AdminEnquiriesCmsPage() {
 
             {/* TAB 2: SERVICES CONFIG */}
             {tab === "services" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {data?.services.map((svc) => (
-                  <div
-                    key={svc.id}
-                    className="rounded-2xl border border-[#E2E8F0] bg-white p-4 flex items-center gap-4"
-                  >
-                    <img
-                      src={svc.imageUrl}
-                      alt={svc.title}
-                      className="h-16 w-24 rounded-xl object-cover bg-slate-100 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="text-[10px] font-bold uppercase text-[#2563EB]">
-                        {svc.category}
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {data?.services.map((svc) => (
+                    <div
+                      key={svc.id}
+                      className="rounded-2xl border border-[#E2E8F0] bg-white p-4 flex items-center gap-4"
+                    >
+                      <img
+                        src={svc.imageUrl}
+                        alt={svc.title}
+                        className="h-16 w-24 rounded-xl object-cover bg-slate-100 shrink-0"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase text-[#2563EB]">
+                            {svc.category}
+                          </span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              svc.isActive
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {svc.isActive ? "Visible on Home & Dashboard" : "Hidden"}
+                          </span>
+                        </div>
+                        <div className="text-sm font-bold text-[#0F172A] truncate">
+                          {svc.title}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            value={svc.availability}
+                            onChange={(e) =>
+                              handleServiceAvailabilityChange(
+                                svc,
+                                e.target.value as ServiceAvailability,
+                              )
+                            }
+                            className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold"
+                          >
+                            {AVAILABILITY_OPTIONS.map((a) => (
+                              <option key={a} value={a}>
+                                {a}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleServiceActive(svc)}
+                            className="rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-xs font-semibold text-[#0F172A] hover:border-[#2563EB] cursor-pointer"
+                          >
+                            {svc.isActive ? "Hide" : "Activate"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await landingApi.deleteService(svc.id);
+                              setFeedback(`Removed service "${svc.title}".`);
+                              invalidate();
+                            }}
+                            className="rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                      <div className="text-sm font-bold text-[#0F172A] truncate">
-                        {svc.title}
-                      </div>
-                      <select
-                        value={svc.availability}
-                        onChange={(e) =>
-                          handleServiceAvailabilityChange(
-                            svc,
-                            e.target.value as ServiceAvailability,
-                          )
-                        }
-                        className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold"
-                      >
-                        {AVAILABILITY_OPTIONS.map((a) => (
-                          <option key={a} value={a}>
-                            {a}
-                          </option>
-                        ))}
-                      </select>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
 
