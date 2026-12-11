@@ -62,25 +62,40 @@ blogRouter.get(
     const sort = req.query.sort === "popular" ? "popular" : "latest";
     const featured = req.query.featured === "true";
 
+    const searchWords = search
+      ? search
+          .replace(/[-–—_/]+/g, " ")
+          .split(/\s+/)
+          .filter(Boolean)
+      : [];
+
     const posts = await prisma.blogPost.findMany({
       where: {
         deletedAt: null,
         status: "PUBLISHED",
         publishedAt: { not: null },
-        ...(category && category !== "all" ? { category } : {}),
-        ...(district && district !== "all" ? { districts: { has: district } } : {}),
+        ...(category && category.toLowerCase() !== "all"
+          ? { category: { equals: category, mode: "insensitive" } }
+          : {}),
+        ...(district && district.toLowerCase() !== "all"
+          ? { districts: { has: district } }
+          : {}),
         ...(featured ? { isFeatured: true } : {}),
-        ...(search
+        ...(searchWords.length > 0
           ? {
-              OR: [
-                { title: { contains: search, mode: "insensitive" } },
-                { titleHi: { contains: search, mode: "insensitive" } },
-                { excerpt: { contains: search, mode: "insensitive" } },
-                { excerptHi: { contains: search, mode: "insensitive" } },
-                { content: { contains: search, mode: "insensitive" } },
-                { contentHi: { contains: search, mode: "insensitive" } },
-                { tags: { has: search.toLowerCase() } },
-              ],
+              AND: searchWords.map((word) => ({
+                OR: [
+                  { title: { contains: word, mode: "insensitive" } },
+                  { titleHi: { contains: word, mode: "insensitive" } },
+                  { excerpt: { contains: word, mode: "insensitive" } },
+                  { excerptHi: { contains: word, mode: "insensitive" } },
+                  { content: { contains: word, mode: "insensitive" } },
+                  { contentHi: { contains: word, mode: "insensitive" } },
+                  { category: { contains: word, mode: "insensitive" } },
+                  { slug: { contains: word, mode: "insensitive" } },
+                  { tags: { has: word.toLowerCase() } },
+                ],
+              })),
             }
           : {}),
       },

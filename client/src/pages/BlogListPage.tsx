@@ -89,9 +89,6 @@ export function BlogListPage() {
     searchParams.get("district") || "All",
   );
   const [searchInput, setSearchInput] = useState<string>(searchParams.get("q") || "");
-  const [debouncedSearch, setDebouncedSearch] = useState<string>(
-    searchParams.get("q") || "",
-  );
   const [sortBy, setSortBy] = useState<"latest" | "popular">("latest");
   const [visibleCount, setVisibleCount] = useState<number>(9);
   const [districtSidebarFilter, setDistrictSidebarFilter] = useState("");
@@ -121,22 +118,24 @@ export function BlogListPage() {
   >("idle");
   const [newsletterError, setNewsletterError] = useState("");
 
-  // Sync URL query lang param if shared via hreflang URL (?lang=hi)
+  // Sync URL query params if navigated externally (e.g. from /blog?district=... or ?q=...)
   useEffect(() => {
     const urlLang = searchParams.get("lang");
     if (urlLang === "hi" || urlLang === "en") {
       setLang(urlLang);
     }
+    const urlCat = searchParams.get("category");
+    if (urlCat) setSelectedCategory(urlCat);
+    const urlDist = searchParams.get("district");
+    if (urlDist) setSelectedDistrict(urlDist);
+    const urlQ = searchParams.get("q");
+    if (urlQ !== null) setSearchInput(urlQ);
   }, [searchParams, setLang]);
 
-  // Debounce search input
+  // Reset pagination when filters change
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-      setVisibleCount(9);
-    }, 280);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
+    setVisibleCount(9);
+  }, [selectedCategory, selectedDistrict, searchInput, sortBy]);
 
   // Sync localized SEO metadata, canonical & hreflang tags
   useEffect(() => {
@@ -185,39 +184,90 @@ export function BlogListPage() {
     setLink("alternate", baseUrl, "x-default");
   }, [lang, copy.heroDescription]);
 
-  // Full unfiltered base catalogue (used for hero published count, featured carousel, trending sidebar, and district explorer)
+  // Full catalogue fetched once cleanly; all filtering/sorting responds in 0ms without skeleton flicker
   const {
     data: allPosts = [],
-    isLoading: isLoadingAll,
+    isLoading: isLoadingList,
+    isError: isListError,
+    refetch: refetchList,
   } = useQuery({
     queryKey: ["blog-posts-all"],
     queryFn: () => blogApi.list({ sort: "latest" }),
     staleTime: 60_000,
   });
+  const isLoadingAll = isLoadingList;
 
-  // Filtered listing query backed by PostgreSQL
-  const {
-    data: filteredPosts = [],
-    isLoading: isLoadingList,
-    isError: isListError,
-    refetch: refetchList,
-  } = useQuery({
-    queryKey: [
-      "blog-posts-filtered",
-      selectedCategory,
-      selectedDistrict,
-      debouncedSearch,
-      sortBy,
-    ],
-    queryFn: () =>
-      blogApi.list({
-        category: selectedCategory,
-        district: selectedDistrict,
-        search: debouncedSearch,
-        sort: sortBy,
-      }),
-    staleTime: 30_000,
-  });
+  const { filteredPosts, isDistrictStatewideFallback } = useMemo(() => {
+    const normalize = (str: string) =>
+      str
+        .toLowerCase()
+        .replace(/[-–—_/]+/g, " ")
+        .trim();
+
+    const searchTokens = normalize(searchInput).split(/\s+/).filter(Boolean);
+
+    // 1. Category + Search filter first
+    const byCatAndSearch = allPosts.filter((post) => {
+      if (
+        selectedCategory !== "All" &&
+        (post.category ?? "").toLowerCase() !== selectedCategory.toLowerCase()
+      ) {
+        return false;
+      }
+
+      if (searchTokens.length > 0) {
+        const corpus = normalize(
+          [
+            post.title,
+            post.titleHi ?? "",
+            post.excerpt ?? "",
+            post.excerptHi ?? "",
+            post.category ?? "",
+            translateCategory(post.category, "hi"),
+            post.slug,
+            ...(post.tags ?? []),
+            ...(post.districts ?? []),
+          ].join(" "),
+        );
+        if (!searchTokens.every((token) => corpus.includes(token))) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    // 2. District filter (gracefully fall back to statewide guides if no district-exclusive matches)
+    let districtMatched = byCatAndSearch;
+    let statewideFallback = false;
+
+    if (selectedDistrict !== "All") {
+      const exactDistrictPosts = byCatAndSearch.filter((post) =>
+        post.districts?.some(
+          (d) => d.toLowerCase() === selectedDistrict.toLowerCase(),
+        ),
+      );
+      if (exactDistrictPosts.length > 0) {
+        districtMatched = exactDistrictPosts;
+      } else {
+        districtMatched = byCatAndSearch;
+        statewideFallback = byCatAndSearch.length > 0;
+      }
+    }
+
+    // 3. Sort
+    const sorted = [...districtMatched].sort((a, b) => {
+      if (sortBy === "popular") {
+        return b.views - a.views || b.likes - a.likes;
+      }
+      return (a.displayOrder ?? 0) - (b.displayOrder ?? 0);
+    });
+
+    return {
+      filteredPosts: sorted,
+      isDistrictStatewideFallback: statewideFallback,
+    };
+  }, [allPosts, selectedCategory, selectedDistrict, searchInput, sortBy]);
 
   const { data: videos = [], isLoading: isLoadingVideos } = useQuery({
     queryKey: ["blog-videos"],
@@ -252,6 +302,7 @@ export function BlogListPage() {
     [filteredPosts, visibleCount],
   );
 
+  const debouncedSearch = searchInput.trim();
   const hasActiveFilter =
     selectedCategory !== "All" ||
     selectedDistrict !== "All" ||
@@ -292,10 +343,6 @@ export function BlogListPage() {
       const patchLikes = (list?: BlogPostSummary[]) =>
         list?.map((p) => (p.id === id ? { ...p, likes: res.likes } : p));
       queryClient.setQueryData(["blog-posts-all"], patchLikes);
-      queryClient.setQueryData(
-        ["blog-posts-filtered", selectedCategory, selectedDistrict, debouncedSearch, sortBy],
-        patchLikes,
-      );
     } catch {
       // silent fallback
     }
@@ -305,21 +352,19 @@ export function BlogListPage() {
     setSelectedCategory("All");
     setSelectedDistrict("All");
     setSearchInput("");
-    setDebouncedSearch("");
     setSortBy("latest");
     setVisibleCount(9);
   };
 
   const handleHeroSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
-    setDebouncedSearch(searchInput.trim());
     articlesSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleQuickTopic = (query: string) => {
     setSelectedCategory("All");
+    setSelectedDistrict("All");
     setSearchInput(query);
-    setDebouncedSearch(query);
     articlesSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -565,15 +610,17 @@ export function BlogListPage() {
                     <Search className="h-3 w-3" />“{debouncedSearch}”
                     <button
                       type="button"
-                      onClick={() => {
-                        setSearchInput("");
-                        setDebouncedSearch("");
-                      }}
+                      onClick={() => setSearchInput("")}
                       aria-label="Clear search query"
                       className="cursor-pointer"
                     >
                       <X className="h-3 w-3" />
                     </button>
+                  </span>
+                )}
+                {isDistrictStatewideFallback && selectedDistrict !== "All" && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 font-medium text-[#0B2545]">
+                    {copy.districtStatewideNotice}
                   </span>
                 )}
               </div>
