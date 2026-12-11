@@ -13,6 +13,7 @@ import { certificateRouter } from "./certificate.routes.js";
 import { notificationRouter } from "./notification.routes.js";
 import { aiRouter } from "./ai.routes.js";
 import { blogRouter } from "./blog.routes.js";
+import { landingRouter } from "./landing.routes.js";
 import { supportRouter } from "./support.routes.js";
 import { userRouter } from "./users.routes.js";
 
@@ -36,6 +37,7 @@ apiRouter.use("/certificates", certificateRouter);
 apiRouter.use("/notifications", notificationRouter);
 apiRouter.use("/ai", aiRouter);
 apiRouter.use("/blog", blogRouter);
+apiRouter.use("/landing", landingRouter);
 apiRouter.use("/support", supportRouter);
 apiRouter.use("/users", userRouter);
 

@@ -2,6 +2,7 @@ import { PrismaClient, BlogPostStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { BLOG_SEED_PART_1, type BilingualBlogSeed } from "./blogSeedPart1.js";
 import { BLOG_SEED_PART_2 } from "./blogSeedPart2.js";
+import { seedLandingEcosystem } from "./landingSeed.js";
 
 function estimateReadingMinutes(text: string): number {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
@@ -292,6 +293,8 @@ async function main() {
       });
     }
   }
+
+  await seedLandingEcosystem(prisma);
 
   console.log(`Seed complete. Admin: ${admin.email} / Admin@123 (demo only)`);
   console.log(`Seed complete. User: ${user.email} / User@123 (demo only)`);

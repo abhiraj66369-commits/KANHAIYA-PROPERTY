@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   Activity,
   Building2,
+  ClipboardList,
   FileCheck,
   LayoutGrid,
   LogOut,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { to: "/admin/properties", label: "Property Management", icon: Building2 },
   { to: "/admin/documents", label: "Document Verification", icon: FileCheck },
   { to: "/admin/blog", label: "Blog Management", icon: Newspaper },
+  { to: "/admin/enquiries", label: "Enquiries & CMS", icon: ClipboardList },
   { to: "/admin/land-records", label: "Land Records", icon: Map },
   { to: "/admin/ai-chat-logs", label: "AI Chat Logs", icon: MessageSquare },
   { to: "/admin/audit-logs", label: "Audit Logs", icon: Activity },

@@ -27,6 +27,7 @@ import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { ContactUsPage } from "../pages/ContactUsPage";
 import { AdminBlogPage } from "../pages/admin/AdminBlogPage";
+import { AdminEnquiriesCmsPage } from "../pages/admin/AdminEnquiriesCmsPage";
 import {
   AppointmentsHubPage,
   BiharServiceGuidePage,
@@ -145,6 +146,7 @@ const router = createBrowserRouter([
       { path: "properties", element: <PropertyManagementPage /> },
       { path: "documents", element: <DocumentVerificationPage /> },
       { path: "blog", element: <AdminBlogPage /> },
+      { path: "enquiries", element: <AdminEnquiriesCmsPage /> },
       { path: "land-records", element: <LandRecordsAdminPage /> },
       { path: "ai-chat-logs", element: <AiChatLogsPage /> },
       { path: "audit-logs", element: <AuditLogsPage /> },

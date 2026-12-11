@@ -602,3 +602,153 @@ model SystemSetting {
 
   @@map("system_settings")
 }
+
+// ---------------------------------------------------------
+// ENTERPRISE LANDING ECOSYSTEM: SERVICES, ENQUIRIES, NOTICES, FAQS, REVIEWS, DISTRICTS
+// ---------------------------------------------------------
+
+enum ServiceAvailability {
+  AVAILABLE
+  ENQUIRY_BASED
+  PARTNER_ASSISTED
+  COMING_SOON
+}
+
+enum EnquiryType {
+  GENERAL_CONSULTATION
+  BUY_SELL_RENT
+  CONSTRUCTION
+  SURVEY_AMIN
+  DOCUMENTATION
+  DISTRICT_ENQUIRY
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  UNDER_REVIEW
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+}
+
+model ServiceOffering {
+  id               String              @id @default(uuid())
+  slug             String              @unique
+  category         String
+  title            String
+  shortDesc        String
+  features         String[]            @default([])
+  ctaLabel         String
+  ctaRoute         String
+  imageUrl         String
+  availability     ServiceAvailability @default(AVAILABLE)
+  isFeaturedOnHome Boolean             @default(true)
+  displayOrder     Int                 @default(0)
+  isActive         Boolean             @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isFeaturedOnHome, isActive])
+  @@map("service_offerings")
+}
+
+model PropertyEnquiry {
+  id                String        @id @default(uuid())
+  enquiryType       EnquiryType   @default(GENERAL_CONSULTATION)
+  status            EnquiryStatus @default(NEW)
+  fullName          String
+  mobile            String
+  email             String?
+  district          String
+  locality          String?
+  propertyCategory  String?
+  propertyType      String?
+  budgetRange       String?
+  plotAreaSqFt      Float?
+  builtUpAreaSqFt   Float?
+  floors            Int?
+  qualityPreference String?
+  serviceCategory   String?
+  preferredContact  String        @default("Call")
+  requirementText   String
+  consentAccepted   Boolean       @default(true)
+  adminNotes        String?
+  ipAddress         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, district])
+  @@index([enquiryType, createdAt])
+  @@map("property_enquiries")
+}
+
+model PortalNotice {
+  id            String   @id @default(uuid())
+  title         String
+  category      String
+  summary       String
+  sourceName    String?
+  sourceUrl     String?
+  isExternal    Boolean  @default(false)
+  publishedDate DateTime @default(now())
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, displayOrder])
+  @@map("portal_notices")
+}
+
+model PortalFaq {
+  id           String   @id @default(uuid())
+  question     String
+  answer       String
+  category     String   @default("General")
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, displayOrder])
+  @@map("portal_faqs")
+}
+
+model ClientTestimonial {
+  id              String   @id @default(uuid())
+  clientName      String
+  district        String
+  serviceReceived String
+  rating          Int      @default(5)
+  reviewText      String
+  photoUrl        String?
+  isVerified      Boolean  @default(false)
+  isApproved      Boolean  @default(false)
+  displayOrder    Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isApproved, isVerified])
+  @@map("client_testimonials")
+}
+
+model DistrictCoverage {
+  id                String              @id @default(uuid())
+  districtName      String              @unique
+  districtHi        String
+  division          String
+  isHeadOffice      Boolean             @default(false)
+  availability      ServiceAvailability @default(ENQUIRY_BASED)
+  availableServices String[]            @default([])
+  notes             String?
+
+  updatedAt DateTime @updatedAt
+
+  @@map("district_coverage")
+}
