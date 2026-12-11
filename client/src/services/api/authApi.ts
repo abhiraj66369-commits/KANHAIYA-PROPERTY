@@ -110,7 +110,8 @@ export const authApi = {
 
   getGoogleAuthUrl(mode: "login" | "register") {
     const base = (apiClient.defaults.baseURL ?? "http://localhost:4000/api/v1").replace(/\/+$/, "");
-    return `${base}/auth/google?mode=${mode}`;
+    const origin = typeof window !== "undefined" ? `&origin=${encodeURIComponent(window.location.origin)}` : "";
+    return `${base}/auth/google?mode=${mode}${origin}`;
   },
 
   async getGoogleRegisterProfile(token: string) {

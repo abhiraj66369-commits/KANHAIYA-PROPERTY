@@ -14,12 +14,14 @@ import { sendOtpEmail } from "../utils/email.js";
 import { uploadBufferToCloudinary } from "./document.service.js";
 import { MAX_IMAGE_BYTES } from "../config/upload.js";
 import { env } from "../config/env.js";
+import { isAllowedOrigin } from "../config/cors.js";
 import type { GoogleRegisterInput, LoginInput, RegisterInput } from "../validators/auth.validator.js";
 import { prisma } from "../config/prisma.js";
 
 interface GoogleStatePayload extends OAuthTokenBase {
   purpose: "google_state";
   mode: "login" | "register";
+  returnOrigin?: string;
 }
 
 interface GoogleLoginCodePayload extends OAuthTokenBase {
@@ -204,9 +206,21 @@ export const authService = {
     return createLoginSession(user, "User login", meta);
   },
 
-  getGoogleAuthUrl(mode: "login" | "register") {
+  getGoogleAuthUrl(mode: "login" | "register", requestedOrigin?: string) {
     const { clientId, callbackUrl } = ensureGoogleOAuthConfig();
-    const state = signOAuthToken<GoogleStatePayload>({ purpose: "google_state", mode }, "10m");
+    let safeReturnOrigin: string | undefined;
+    if (requestedOrigin && isAllowedOrigin(requestedOrigin)) {
+      try {
+        safeReturnOrigin = new URL(requestedOrigin).origin;
+      } catch {
+        safeReturnOrigin = undefined;
+      }
+    }
+
+    const state = signOAuthToken<GoogleStatePayload>(
+      { purpose: "google_state", mode, returnOrigin: safeReturnOrigin },
+      "10m"
+    );
 
     const params = new URLSearchParams({
       client_id: clientId,
@@ -221,13 +235,16 @@ export const authService = {
   },
 
   async handleGoogleCallback(params: { code?: string; state?: string; error?: string }) {
-    const appUrl = env.APP_URL.replace(/\/+$/, "");
+    let appUrl = env.APP_URL.replace(/\/+$/, "");
 
     let mode: "login" | "register" = "login";
     try {
       if (!params.state) throw new Error("Missing OAuth state");
       const decodedState = verifyOAuthToken<GoogleStatePayload>(params.state, "google_state");
       mode = decodedState.mode;
+      if (decodedState.returnOrigin && isAllowedOrigin(decodedState.returnOrigin)) {
+        appUrl = decodedState.returnOrigin;
+      }
     } catch {
       return `${appUrl}/login?error=${encodeURIComponent("Invalid or expired Google sign-in session. Please try again.")}`;
     }

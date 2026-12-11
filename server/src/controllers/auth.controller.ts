@@ -100,7 +100,19 @@ export const authController = {
 
   async googleAuth(req: Request, res: Response) {
     const mode = req.query.mode === "register" ? "register" : "login";
-    const url = authService.getGoogleAuthUrl(mode);
+    let candidateOrigin =
+      typeof req.query.origin === "string" ? req.query.origin : req.get("origin");
+    if (!candidateOrigin) {
+      const referer = req.get("referer");
+      if (referer) {
+        try {
+          candidateOrigin = new URL(referer).origin;
+        } catch {
+          candidateOrigin = undefined;
+        }
+      }
+    }
+    const url = authService.getGoogleAuthUrl(mode, candidateOrigin);
     res.redirect(url);
   },
 

@@ -2,6 +2,7 @@ import http from "http";
 import { Server as SocketIOServer } from "socket.io";
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
+import { corsOptions } from "./config/cors.js";
 import { logger } from "./config/logger.js";
 import { prisma } from "./config/prisma.js";
 
@@ -9,7 +10,7 @@ const app = createApp();
 const httpServer = http.createServer(app);
 
 export const io = new SocketIOServer(httpServer, {
-  cors: { origin: env.APP_URL.replace(/\/+$/, ""), credentials: true },
+  cors: corsOptions,
 });
 
 io.on("connection", (socket) => {

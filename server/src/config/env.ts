@@ -1,10 +1,20 @@
 import { z } from "zod";
 
+const optionalUrlList = z.string().optional();
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().default(4000),
   API_VERSION: z.string().default("v1"),
-  APP_URL: z.string().url(),
+
+  // Primary frontend URL (used as default redirect target for OAuth and CORS allow-list)
+  APP_URL: z.string().url().optional(),
+  FRONTEND_URL: optionalUrlList,
+  CLIENT_URL: optionalUrlList,
+  CORS_ORIGINS: optionalUrlList,
+  ALLOWED_CUSTOM_DOMAINS: optionalUrlList,
+  ALLOWED_VERCEL_PREFIX: z.string().optional(),
+  SOCKET_CORS_ORIGIN: optionalUrlList,
 
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
 
@@ -32,4 +42,31 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+function firstValidUrl(...candidates: (string | undefined)[]): string {
+  for (const raw of candidates) {
+    if (!raw) continue;
+    for (const part of raw.split(",")) {
+      const trimmed = part.trim().replace(/\/+$/, "");
+      if (!trimmed) continue;
+      try {
+        return new URL(trimmed).origin;
+      } catch {
+        // ignore invalid entries when searching for primary URL
+      }
+    }
+  }
+  return "http://localhost:5173";
+}
+
+const data = parsed.data;
+const resolvedAppUrl = firstValidUrl(data.APP_URL, data.FRONTEND_URL, data.CLIENT_URL, data.CORS_ORIGINS);
+
+if (!data.APP_URL && !data.FRONTEND_URL && !data.CLIENT_URL) {
+  console.error("❌ Invalid environment configuration: one of APP_URL, FRONTEND_URL, or CLIENT_URL is required");
+  process.exit(1);
+}
+
+export const env = {
+  ...data,
+  APP_URL: resolvedAppUrl,
+};
