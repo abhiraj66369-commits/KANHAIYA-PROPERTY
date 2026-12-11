@@ -29,8 +29,6 @@ import {
   X,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Navbar } from "../components/navbar/Navbar";
-import { Footer } from "../components/footer/Footer";
 import { BlogHero } from "../components/blog/BlogHero";
 import { FeaturedArticleCarousel } from "../components/blog/FeaturedArticleCarousel";
 import { BlogArticleCard } from "../components/blog/BlogArticleCard";
@@ -362,16 +360,13 @@ export function BlogListPage() {
   const fontClass = lang === "hi" ? "font-hindi" : "";
 
   return (
-    <div className={`min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] ${fontClass}`}>
-      {/* Section 1 — Global Navbar (preserved) */}
-      <Navbar />
-
-      <main className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-8">
-        {/* Section 2 — Functional Breadcrumb + Accessible English | हिन्दी Switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className={`bg-[#F8FAFC] text-[#0F172A] ${fontClass}`}>
+      {/* Slim Breadcrumb + English | हिन्दी Switcher strip */}
+      <div className="border-b border-[#E2E8F0] bg-white">
+        <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2 px-4 sm:px-6 lg:px-8 py-2">
           <nav
             aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 text-xs sm:text-sm text-[#64748B]"
+            className="flex items-center gap-1.5 text-xs text-[#64748B]"
           >
             <Link
               to="/"
@@ -396,13 +391,13 @@ export function BlogListPage() {
           <div
             role="group"
             aria-label={copy.languageLabel}
-            className="inline-flex items-center rounded-xl border border-[#E2E8F0] bg-white p-1 shadow-xs"
+            className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5"
           >
             <button
               type="button"
               onClick={() => handleLanguageChange("en")}
               aria-pressed={lang === "en"}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+              className={`rounded-md px-3 py-1 text-xs font-bold transition-all cursor-pointer ${
                 lang === "en"
                   ? "bg-[#0B2545] text-white shadow-xs"
                   : "text-[#64748B] hover:text-[#0F172A]"
@@ -414,7 +409,7 @@ export function BlogListPage() {
               type="button"
               onClick={() => handleLanguageChange("hi")}
               aria-pressed={lang === "hi"}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold font-hindi transition-all cursor-pointer ${
+              className={`rounded-md px-3 py-1 text-xs font-bold font-hindi transition-all cursor-pointer ${
                 lang === "hi"
                   ? "bg-[#155EEF] text-white shadow-xs"
                   : "text-[#64748B] hover:text-[#0F172A]"
@@ -424,19 +419,19 @@ export function BlogListPage() {
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Section 3 — Premium Photographic Hero Banner */}
-        <BlogHero
-          lang={lang}
-          searchQuery={searchInput}
-          onSearchChange={setSearchInput}
-          onSearchSubmit={handleHeroSearchSubmit}
-          onQuickTag={handleQuickTopic}
-          onExploreClick={() =>
-            articlesSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
-          publishedCount={allPosts.length || 20}
-        />
+      {/* Section 3 — Full-Bleed Reference Hero Banner */}
+      <BlogHero
+        lang={lang}
+        searchQuery={searchInput}
+        onSearchChange={setSearchInput}
+        onSearchSubmit={handleHeroSearchSubmit}
+        onQuickTag={handleQuickTopic}
+        publishedCount={allPosts.length || 20}
+      />
+
+      <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
         {/* Section 4 — Interactive 12-Category Icon Navigation */}
         <section aria-label="Article categories" className="w-full">
@@ -741,7 +736,7 @@ export function BlogListPage() {
                 {copy.sidebarAssistDesc}
               </p>
               <Link
-                to="/help/contact"
+                to="/contact"
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#EABF58] px-4 py-2.5 text-xs font-bold text-[#071A33] hover:bg-[#f2ce74] transition-colors"
               >
                 <span>{copy.sidebarAssistCta}</span>
@@ -916,14 +911,14 @@ export function BlogListPage() {
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  to="/help/contact"
+                  to="/contact"
                   className="inline-flex items-center gap-2 rounded-xl bg-[#EABF58] px-5 py-2.5 text-sm font-bold text-[#071A33] hover:bg-[#f2ce74] transition-colors"
                 >
                   <span>{copy.ctaEnquiryBtn}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  to="/help/contact"
+                  to="/contact"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
                 >
                   <PhoneCall className="h-4 w-4 text-[#EABF58]" />
@@ -960,9 +955,7 @@ export function BlogListPage() {
             </div>
           </div>
         </section>
-      </main>
-
-      <Footer />
+      </div>
     </div>
   );
 }

@@ -20,8 +20,6 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Navbar } from "../components/navbar/Navbar";
-import { Footer } from "../components/footer/Footer";
 import {
   BlogMarkdownRenderer,
   extractBlogHeadings,
@@ -312,7 +310,7 @@ export function BlogDetailPage() {
   const fontClass = lang === "hi" ? "font-hindi" : "";
 
   return (
-    <div className={`min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] ${fontClass}`}>
+    <div className={`bg-[#F8FAFC] text-[#0F172A] ${fontClass}`}>
       {/* Reading Progress Bar */}
       <div
         aria-hidden="true"
@@ -324,9 +322,7 @@ export function BlogDetailPage() {
         />
       </div>
 
-      <Navbar />
-
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Top Breadcrumb + Bilingual Switcher */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <nav
@@ -737,7 +733,7 @@ export function BlogDetailPage() {
                   {copy.sidebarAssistDesc}
                 </p>
                 <Link
-                  to="/help/contact"
+                  to="/contact"
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#EABF58] px-4 py-2.5 text-xs font-bold text-[#071A33] hover:bg-[#f2ce74] transition-colors"
                 >
                   <PhoneCall className="h-3.5 w-3.5" />
@@ -761,9 +757,7 @@ export function BlogDetailPage() {
             </aside>
           </div>
         )}
-      </main>
-
-      <Footer />
+      </div>
     </div>
   );
 }
